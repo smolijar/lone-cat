@@ -6,6 +6,7 @@ import { LanguageToggle } from "./components/LanguageToggle";
 import { RpgIcon } from "./components/ui/rpg-icon";
 import { useCharacterStorage, useRouter } from "./hooks";
 import { I18nProvider, useI18n } from "./i18n";
+import { createTestCharacter } from "./debug/testCharacter";
 import "./index.css";
 
 interface FormState {
@@ -99,6 +100,17 @@ function AppContent() {
     navigate({ path: "character", id: character.id });
   };
 
+  const handleCreateTestCharacter = () => {
+    const testData = createTestCharacter();
+    const character: Character = {
+      id: crypto.randomUUID(),
+      createdAt: Date.now(),
+      ...testData,
+    } as Character;
+    addCharacter(character);
+    navigate({ path: "character", id: character.id });
+  };
+
   return (
     <div className="min-h-screen w-full p-4 md:p-6">
       <div className="max-w-md mx-auto space-y-4">
@@ -118,6 +130,7 @@ function AppContent() {
             characters={characters}
             onSelect={id => navigate({ path: "character", id })}
             onCreate={() => navigate({ path: "create" })}
+            onCreateTest={handleCreateTestCharacter}
             onDelete={deleteCharacter}
           />
         )}

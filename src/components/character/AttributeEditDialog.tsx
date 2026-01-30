@@ -1,3 +1,4 @@
+import type { Character } from "@/char";
 import { useI18n } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,12 +13,20 @@ import { NumberInput } from "@/components/ui/number-input";
 import { RpgIcon } from "@/components/ui/rpg-icon";
 import { useEffect, useState } from "react";
 
+type Item = Character["items"][number];
+
+interface ItemModifier {
+  itemName: string;
+  value: number;
+}
+
 interface AttributeEditDialogProps {
   open: boolean;
   onClose: () => void;
   attribute: "cs" | "ep";
   base: number;
   current?: number;
+  itemModifiers?: ItemModifier[];
   onSave: (base: number, current?: number) => void;
 }
 
@@ -26,13 +35,15 @@ const ATTRIBUTE_CONFIG = {
   ep: { icon: "ra-hearts", min: 20, max: 29 },
 };
 
-export function AttributeEditDialog({ open, onClose, attribute, base, current, onSave }: AttributeEditDialogProps) {
+export function AttributeEditDialog({ open, onClose, attribute, base, current, itemModifiers = [], onSave }: AttributeEditDialogProps) {
   const { t } = useI18n();
   const config = ATTRIBUTE_CONFIG[attribute];
   const [newBase, setNewBase] = useState(base);
   const [newCurrent, setNewCurrent] = useState(current ?? base);
 
   const label = attribute === "cs" ? t("combatSkill") : t("endurance");
+  const totalModifier = itemModifiers.reduce((sum, mod) => sum + mod.value, 0);
+  const effectiveMax = base + totalModifier;
 
   // Reset state when dialog opens
   useEffect(() => {
@@ -44,7 +55,7 @@ export function AttributeEditDialog({ open, onClose, attribute, base, current, o
 
   const handleSave = () => {
     if (attribute === "ep") {
-      onSave(newBase, Math.min(newCurrent, newBase));
+      onSave(newBase, Math.min(newCurrent, effectiveMax));
     } else {
       onSave(newBase);
     }
@@ -53,7 +64,8 @@ export function AttributeEditDialog({ open, onClose, attribute, base, current, o
 
   const handleBaseChange = (val: number) => {
     setNewBase(val);
-    if (newCurrent > val) setNewCurrent(val);
+    const newMax = val + totalModifier;
+    if (newCurrent > newMax) setNewCurrent(newMax);
   };
 
   return (
@@ -71,7 +83,7 @@ export function AttributeEditDialog({ open, onClose, attribute, base, current, o
             <>
               <div className="space-y-2">
                 <Label>{t("current")}</Label>
-                <NumberInput value={newCurrent} onChange={setNewCurrent} min={0} max={newBase} className="justify-center" />
+                <NumberInput value={newCurrent} onChange={setNewCurrent} min={0} max={effectiveMax} className="justify-center" />
               </div>
               <div className="space-y-2">
                 <Label>{t("base")}</Label>
@@ -82,19 +94,61 @@ export function AttributeEditDialog({ open, onClose, attribute, base, current, o
                   max={config.max}
                   className="justify-center"
                 />
+                {totalModifier !== 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    {t("capacity")}: {newBase} + {totalModifier} = {effectiveMax}
+                  </p>
+                )}
               </div>
+              {itemModifiers.length > 0 && (
+                <div className="space-y-1">
+                  <Label className="text-xs">{t("fromItems")}:</Label>
+                  <div className="space-y-1">
+                    {itemModifiers.map((mod, idx) => (
+                      <div key={idx} className="flex items-center justify-between text-xs bg-secondary/50 rounded px-2 py-1">
+                        <span className="truncate">{mod.itemName}</span>
+                        <span className="font-mono font-medium ml-2">
+                          {mod.value > 0 ? "+" : ""}{mod.value}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </>
           ) : (
-            <div className="space-y-2">
-              <Label>{t("base")}</Label>
-              <NumberInput
-                value={newBase}
-                onChange={setNewBase}
-                min={config.min}
-                max={config.max}
-                className="justify-center"
-              />
-            </div>
+            <>
+              <div className="space-y-2">
+                <Label>{t("base")}</Label>
+                <NumberInput
+                  value={newBase}
+                  onChange={setNewBase}
+                  min={config.min}
+                  max={config.max}
+                  className="justify-center"
+                />
+                {totalModifier !== 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    {t("effective")}: {newBase} + {totalModifier} = {newBase + totalModifier}
+                  </p>
+                )}
+              </div>
+              {itemModifiers.length > 0 && (
+                <div className="space-y-1">
+                  <Label className="text-xs">{t("fromItems")}:</Label>
+                  <div className="space-y-1">
+                    {itemModifiers.map((mod, idx) => (
+                      <div key={idx} className="flex items-center justify-between text-xs bg-secondary/50 rounded px-2 py-1">
+                        <span className="truncate">{mod.itemName}</span>
+                        <span className="font-mono font-medium ml-2">
+                          {mod.value > 0 ? "+" : ""}{mod.value}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </div>
 

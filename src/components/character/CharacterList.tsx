@@ -4,12 +4,13 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { RpgIcon } from "@/components/ui/rpg-icon";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, Bug } from "lucide-react";
 
 interface CharacterListProps {
   characters: Character[];
   onSelect: (id: string) => void;
   onCreate: () => void;
+  onCreateTest: () => void;
   onDelete: (id: string) => void;
 }
 
@@ -22,17 +23,23 @@ function getInitials(name: string): string {
     .slice(0, 2);
 }
 
-export function CharacterList({ characters, onSelect, onCreate, onDelete }: CharacterListProps) {
+export function CharacterList({ characters, onSelect, onCreate, onCreateTest, onDelete }: CharacterListProps) {
   const { t, bookName } = useI18n();
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-bold">{t("characters")}</h2>
-        <Button onClick={onCreate} size="sm" className="gap-2">
-          <Plus className="w-4 h-4" />
-          {t("newCharacter")}
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={onCreateTest} size="sm" variant="outline" className="gap-2">
+            <Bug className="w-4 h-4" />
+            Add Testing Character
+          </Button>
+          <Button onClick={onCreate} size="sm" className="gap-2">
+            <Plus className="w-4 h-4" />
+            {t("newCharacter")}
+          </Button>
+        </div>
       </div>
 
       {characters.length === 0 ? (

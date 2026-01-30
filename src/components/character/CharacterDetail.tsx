@@ -1,4 +1,5 @@
-import type { Character } from "@/char";
+import type { Character, Item } from "@/char";
+import { WearableType } from "@/char";
 import { useI18n } from "@/i18n";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,8 @@ import { useState } from "react";
 import { AttributeBox } from "./AttributeBox";
 import { AttributeEditDialog } from "./AttributeEditDialog";
 import { CharacterEditDialog } from "./CharacterEditDialog";
+import { ItemEditDialog } from "./ItemEditDialog";
+import { ItemList } from "./ItemList";
 
 interface CharacterDetailProps {
   character: Character;
@@ -32,6 +35,8 @@ export function CharacterDetail({ character, onBack, onUpdate }: CharacterDetail
   const { t, bookName } = useI18n();
   const [editingAttribute, setEditingAttribute] = useState<EditingAttribute>(null);
   const [editingCharacter, setEditingCharacter] = useState(false);
+  const [editingItem, setEditingItem] = useState<Item | null>(null);
+  const [addingItemList, setAddingItemList] = useState<"weapons" | "backpack" | "special" | null>(null);
 
   const handleSaveCs = (base: number) => {
     onUpdate({
@@ -63,7 +68,303 @@ export function CharacterDetail({ character, onBack, onUpdate }: CharacterDetail
     onUpdate({ pageRef: Math.max(1, val) });
   };
 
-  const epPercentage = Math.round((character.attributes.ep.current / character.attributes.ep.base) * 100);
+  // Item management functions
+  const handleAddItem = (listType: "weapons" | "backpack" | "special") => {
+    setAddingItemList(listType);
+    setEditingItem(null);
+  };
+
+  const handleEditItem = (item: Item) => {
+    setEditingItem(item);
+    setAddingItemList(null);
+  };
+
+  const handleSaveItem = (itemData: Omit<Item, "id">) => {
+    if (editingItem) {
+      // Update existing item
+      const updatedItems = character.items.map(item =>
+        item.id === editingItem.id ? { ...itemData, id: item.id } : item
+      );
+      onUpdate({ items: updatedItems });
+    } else if (addingItemList) {
+      // Add new item
+      const newItem: Item = { ...itemData, id: crypto.randomUUID() };
+      const updatedItems = [...character.items, newItem];
+      const updatedInventory = {
+        ...character.inventory,
+        [addingItemList]: [...character.inventory[addingItemList], newItem.id],
+      };
+      onUpdate({ items: updatedItems, inventory: updatedInventory });
+    }
+    setEditingItem(null);
+    setAddingItemList(null);
+  };
+
+  const handleDeleteItem = (itemId: string) => {
+    // Only remove from inventory, keep item in items array
+    const updatedInventory = {
+      weapons: character.inventory.weapons.filter(id => id !== itemId),
+      backpack: character.inventory.backpack.filter(id => id !== itemId),
+      special: character.inventory.special.filter(id => id !== itemId),
+    };
+    
+    // Unequip if equipped
+    const item = character.items.find(i => i.id === itemId);
+    const updates: Partial<Character> = { inventory: updatedInventory };
+    
+    if (item?.type === "weapon" && character.equippedWeapon === itemId) {
+      updates.equippedWeapon = null;
+    } else if (item?.type === "wearable" && item.wearableType) {
+      const updatedEquipped = { ...character.equipped };
+      delete updatedEquipped[item.wearableType];
+      updates.equipped = updatedEquipped;
+    }
+    
+    onUpdate(updates);
+  };
+
+  const handleEquipItem = (itemId: string) => {
+    const item = character.items.find(i => i.id === itemId);
+    if (!item) return;
+
+    if (item.type === "weapon") {
+      // Handle weapon replacement and EP modifiers
+      const currentEquipped = character.equippedWeapon;
+      const currentItem = currentEquipped ? character.items.find(i => i.id === currentEquipped) : null;
+      
+      const currentEpMod = currentItem?.modifiers?.find(m => m.attribute === "ep");
+      const newEpMod = item.modifiers?.find(m => m.attribute === "ep");
+      
+      const epChange = (newEpMod?.value || 0) - (currentEpMod?.value || 0);
+      
+      if (epChange !== 0) {
+        onUpdate({
+          equippedWeapon: itemId,
+          attributes: {
+            ...character.attributes,
+            ep: {
+              ...character.attributes.ep,
+              current: character.attributes.ep.current + epChange,
+            },
+          },
+        });
+      } else {
+        onUpdate({ equippedWeapon: itemId });
+      }
+    } else if (item.type === "wearable" && item.wearableType) {
+      // Handle slot replacement and EP modifiers
+      const currentEquipped = character.equipped[item.wearableType];
+      const currentItem = currentEquipped ? character.items.find(i => i.id === currentEquipped) : null;
+      
+      const currentEpMod = currentItem?.modifiers?.find(m => m.attribute === "ep");
+      const newEpMod = item.modifiers?.find(m => m.attribute === "ep");
+      
+      const epChange = (newEpMod?.value || 0) - (currentEpMod?.value || 0);
+      
+      if (epChange !== 0) {
+        onUpdate({
+          equipped: { ...character.equipped, [item.wearableType]: itemId },
+          attributes: {
+            ...character.attributes,
+            ep: {
+              ...character.attributes.ep,
+              current: character.attributes.ep.current + epChange,
+            },
+          },
+        });
+      } else {
+        onUpdate({ equipped: { ...character.equipped, [item.wearableType]: itemId } });
+      }
+    }
+  };
+
+  const handleUnequipItem = (itemId: string) => {
+    const item = character.items.find(i => i.id === itemId);
+    if (!item) return;
+
+    if (item.type === "weapon") {
+      // Decrease current EP by modifier amount when unequipping
+      const epMod = item.modifiers?.find(m => m.attribute === "ep");
+      if (epMod && epMod.value > 0) {
+        onUpdate({
+          equippedWeapon: null,
+          attributes: {
+            ...character.attributes,
+            ep: {
+              ...character.attributes.ep,
+              current: Math.max(0, character.attributes.ep.current - epMod.value),
+            },
+          },
+        });
+      } else {
+        onUpdate({ equippedWeapon: null });
+      }
+    } else if (item.type === "wearable" && item.wearableType) {
+      const updatedEquipped = { ...character.equipped };
+      delete updatedEquipped[item.wearableType];
+      
+      // Decrease current EP by modifier amount
+      const epMod = item.modifiers?.find(m => m.attribute === "ep");
+      if (epMod && epMod.value > 0) {
+        onUpdate({
+          equipped: updatedEquipped,
+          attributes: {
+            ...character.attributes,
+            ep: {
+              ...character.attributes.ep,
+              current: Math.max(0, character.attributes.ep.current - epMod.value),
+            },
+          },
+        });
+      } else {
+        onUpdate({ equipped: updatedEquipped });
+      }
+    }
+  };
+
+  const handleUseItem = (itemId: string) => {
+    const item = character.items.find(i => i.id === itemId);
+    if (!item || !item.modifiers) return;
+
+    // Apply modifiers one-time
+    let newAttributes = { ...character.attributes };
+    
+    item.modifiers.forEach(mod => {
+      if (mod.attribute === "ep") {
+        // Increase current EP, capped at effective max (base + equipment modifiers)
+        const epModifier = calculateEpModifier();
+        const maxEp = newAttributes.ep.base + epModifier;
+        newAttributes.ep = {
+          ...newAttributes.ep,
+          current: Math.min(newAttributes.ep.current + mod.value, maxEp),
+        };
+      }
+      // CS and RN modifiers from consumables are ignored (one-time use doesn't make sense)
+    });
+
+    // Remove item from inventory only, keep in items array
+    const updatedInventory = {
+      weapons: character.inventory.weapons.filter(id => id !== itemId),
+      backpack: character.inventory.backpack.filter(id => id !== itemId),
+      special: character.inventory.special.filter(id => id !== itemId),
+    };
+
+    onUpdate({
+      inventory: updatedInventory,
+      attributes: newAttributes,
+    });
+  };
+
+  // Reorder handlers
+  const handleReorderWeapons = (itemIds: string[]) => {
+    onUpdate({
+      inventory: {
+        ...character.inventory,
+        weapons: itemIds,
+      },
+    });
+  };
+
+  const handleReorderBackpack = (itemIds: string[]) => {
+    onUpdate({
+      inventory: {
+        ...character.inventory,
+        backpack: itemIds,
+      },
+    });
+  };
+
+  const handleReorderSpecial = (itemIds: string[]) => {
+    onUpdate({
+      inventory: {
+        ...character.inventory,
+        special: itemIds,
+      },
+    });
+  };
+
+  // Get items by category, maintaining inventory order
+  const weaponItems = character.inventory.weapons
+    .map(id => character.items.find(item => item.id === id))
+    .filter((item): item is Item => item !== undefined);
+  const backpackItems = character.inventory.backpack
+    .map(id => character.items.find(item => item.id === id))
+    .filter((item): item is Item => item !== undefined);
+  const specialItems = character.inventory.special
+    .map(id => character.items.find(item => item.id === id))
+    .filter((item): item is Item => item !== undefined);
+
+  // Calculate CS modifiers from equipped items
+  const calculateCsModifier = () => {
+    let totalCsMod = 0;
+    
+    // Check equipped weapon
+    if (character.equippedWeapon) {
+      const weapon = character.items.find(i => i.id === character.equippedWeapon);
+      const csMod = weapon?.modifiers?.find(m => m.attribute === "cs");
+      if (csMod) totalCsMod += csMod.value;
+    }
+    
+    // Check equipped wearables
+    Object.values(character.equipped).forEach(itemId => {
+      const wearable = character.items.find(i => i.id === itemId);
+      const csMod = wearable?.modifiers?.find(m => m.attribute === "cs");
+      if (csMod) totalCsMod += csMod.value;
+    });
+    
+    return totalCsMod;
+  };
+
+  // Calculate EP modifiers from equipped items
+  const calculateEpModifier = () => {
+    let totalEpMod = 0;
+    
+    // Check equipped weapon
+    if (character.equippedWeapon) {
+      const weapon = character.items.find(i => i.id === character.equippedWeapon);
+      const epMod = weapon?.modifiers?.find(m => m.attribute === "ep");
+      if (epMod) totalEpMod += epMod.value;
+    }
+    
+    // Check equipped wearables
+    Object.values(character.equipped).forEach(itemId => {
+      const wearable = character.items.find(i => i.id === itemId);
+      const epMod = wearable?.modifiers?.find(m => m.attribute === "ep");
+      if (epMod) totalEpMod += epMod.value;
+    });
+    
+    return totalEpMod;
+  };
+
+  // Get item modifiers for display
+  const getItemModifiers = (attribute: "cs" | "ep") => {
+    const modifiers: Array<{ itemName: string; value: number }> = [];
+    
+    // Check equipped weapon
+    if (character.equippedWeapon) {
+      const weapon = character.items.find(i => i.id === character.equippedWeapon);
+      const mod = weapon?.modifiers?.find(m => m.attribute === attribute);
+      if (mod && weapon) {
+        modifiers.push({ itemName: weapon.name, value: mod.value });
+      }
+    }
+    
+    // Check equipped wearables
+    Object.values(character.equipped).forEach(itemId => {
+      const wearable = character.items.find(i => i.id === itemId);
+      const mod = wearable?.modifiers?.find(m => m.attribute === attribute);
+      if (mod && wearable) {
+        modifiers.push({ itemName: wearable.name, value: mod.value });
+      }
+    });
+    
+    return modifiers;
+  };
+
+  const csModifier = calculateCsModifier();
+  const epModifier = calculateEpModifier();
+
+  const epPercentage = Math.round((character.attributes.ep.current / (character.attributes.ep.base + epModifier)) * 100);
 
   return (
     <div className="space-y-4">
@@ -110,13 +411,14 @@ export function CharacterDetail({ character, onBack, onUpdate }: CharacterDetail
               label={t("combatSkillShort")}
               icon="ra-sword"
               value={character.attributes.cs.base}
+              modifier={csModifier}
               onClick={() => setEditingAttribute("cs")}
             />
             <AttributeBox
               label={t("enduranceShort")}
               icon="ra-hearts"
               value={character.attributes.ep.current}
-              maxValue={character.attributes.ep.base}
+              maxValue={character.attributes.ep.base + epModifier}
               onClick={() => setEditingAttribute("ep")}
               colorBar={{ percentage: epPercentage }}
             />
@@ -124,7 +426,55 @@ export function CharacterDetail({ character, onBack, onUpdate }: CharacterDetail
         </CardContent>
       </Card>
 
+      {/* Item Lists */}
+      <div className="space-y-4">
+        <ItemList
+          title={t("weapons")}
+          items={weaponItems}
+          equipped={character.equippedWeapon}
+          addButtonLabel={t("addWeapon")}
+          onAddItem={() => handleAddItem("weapons")}
+          onEditItem={handleEditItem}
+          onEquipItem={handleEquipItem}
+          onUnequipItem={handleUnequipItem}
+          onReorder={handleReorderWeapons}
+        />
+        <ItemList
+          title={t("backpack")}
+          items={backpackItems}
+          addButtonLabel={t("addBackpackItem")}
+          onAddItem={() => handleAddItem("backpack")}
+          onEditItem={handleEditItem}
+          onUseItem={handleUseItem}
+          onReorder={handleReorderBackpack}
+        />
+        <ItemList
+          title={t("specialItems")}
+          items={specialItems}
+          equipped={character.equippedWeapon}
+          equippedSlots={character.equipped}
+          addButtonLabel={t("addSpecialItem")}
+          onAddItem={() => handleAddItem("special")}
+          onEditItem={handleEditItem}
+          onEquipItem={handleEquipItem}
+          onUnequipItem={handleUnequipItem}
+          onUseItem={handleUseItem}
+          onReorder={handleReorderSpecial}
+        />
+      </div>
+
       {/* Edit Dialogs */}
+      <ItemEditDialog
+        open={editingItem !== null || addingItemList !== null}
+        onClose={() => {
+          setEditingItem(null);
+          setAddingItemList(null);
+        }}
+        item={editingItem || undefined}
+        lockedType={addingItemList === "weapons" ? "weapon" : null}
+        onSave={handleSaveItem}
+        onDelete={handleDeleteItem}
+      />
       <CharacterEditDialog
         open={editingCharacter}
         onClose={() => setEditingCharacter(false)}
@@ -137,6 +487,7 @@ export function CharacterDetail({ character, onBack, onUpdate }: CharacterDetail
         onClose={() => setEditingAttribute(null)}
         attribute="cs"
         base={character.attributes.cs.base}
+        itemModifiers={getItemModifiers("cs")}
         onSave={handleSaveCs}
       />
       <AttributeEditDialog
@@ -145,6 +496,7 @@ export function CharacterDetail({ character, onBack, onUpdate }: CharacterDetail
         attribute="ep"
         base={character.attributes.ep.base}
         current={character.attributes.ep.current}
+        itemModifiers={getItemModifiers("ep")}
         onSave={handleSaveEp}
       />
     </div>

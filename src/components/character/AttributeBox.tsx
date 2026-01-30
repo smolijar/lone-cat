@@ -8,6 +8,7 @@ interface AttributeBoxProps {
   maxValue?: number;
   onClick?: () => void;
   colorBar?: { percentage: number };
+  modifier?: number;
 }
 
 function getHealthColor(percentage: number): string {
@@ -16,7 +17,9 @@ function getHealthColor(percentage: number): string {
   return "bg-red-500";
 }
 
-export function AttributeBox({ label, icon, value, maxValue, onClick, colorBar }: AttributeBoxProps) {
+export function AttributeBox({ label, icon, value, maxValue, onClick, colorBar, modifier }: AttributeBoxProps) {
+  const displayValue = modifier ? value + modifier : value;
+  
   return (
     <div
       onClick={onClick}
@@ -30,7 +33,12 @@ export function AttributeBox({ label, icon, value, maxValue, onClick, colorBar }
         <div className="flex items-baseline gap-1">
           <span className="text-xs font-medium uppercase text-muted-foreground">{label}</span>
           <span className="text-lg font-black tabular-nums ml-auto">
-            {value}
+            {displayValue}
+            {modifier !== undefined && modifier !== 0 && (
+              <span className="text-xs text-muted-foreground ml-1">
+                ({value}{modifier > 0 ? "+" : ""}{modifier})
+              </span>
+            )}
             {maxValue !== undefined && <span className="text-muted-foreground text-sm">/{maxValue}</span>}
           </span>
         </div>
