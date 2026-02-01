@@ -79,6 +79,20 @@ export const ItemSchema = z.object({
   charges: ChargesSchema.optional(),
 });
 
+export const CompletedCombatSchema = z.object({
+  id: z.string(),
+  timestamp: z.number(),
+  startPage: z.number(),
+  enemyName: z.string(),
+  enemyCs: z.number(),
+  enemyMaxEp: z.number(),
+  playerStartEp: z.number(),
+  playerEndEp: z.number(),
+  status: z.enum(["victory", "defeat", "fled"]),
+  rounds: z.array(z.any()),
+  consumedPotions: z.array(z.string()),
+});
+
 export const CharacterSchema = z.object({
   id: z.string(),
   name: z.string().min(1),
@@ -96,6 +110,7 @@ export const CharacterSchema = z.object({
     .default({ backpack: [], special: [], weapons: [] }),
   equipped: z.record(z.string(), z.string()).default({}),
   equippedWeapon: z.string().nullable().default(null),
+  combatLog: z.array(CompletedCombatSchema).default([]),
 });
 
 export type StaticAttribute = z.infer<typeof StaticAttributeSchema>;
@@ -104,6 +119,7 @@ export type AttributeSet = z.infer<typeof AttributeSetSchema>;
 export type Book = z.infer<typeof BookSchema>;
 export type Modifier = z.infer<typeof ModifierSchema>;
 export type Item = z.infer<typeof ItemSchema>;
+export type CompletedCombat = z.infer<typeof CompletedCombatSchema>;
 export type Character = z.infer<typeof CharacterSchema>;
 
 export const SERIES_NAMES: Record<Book["series"], string> = {
@@ -142,4 +158,5 @@ export const createCharacter = (
   inventory: { backpack: [], special: [], weapons: [] },
   equipped: {},
   equippedWeapon: null,
+  combatLog: [],
 });

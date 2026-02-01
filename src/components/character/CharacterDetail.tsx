@@ -1,4 +1,4 @@
-import type { Character, Item } from "@/char";
+import type { Character, Item, CompletedCombat } from "@/char";
 import { WearableType } from "@/char";
 import { useI18n } from "@/i18n";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -6,13 +6,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { RpgIcon } from "@/components/ui/rpg-icon";
-import { ArrowLeft } from "lucide-react";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { ArrowLeft, Swords, Backpack } from "lucide-react";
 import { useState } from "react";
 import { AttributeBox } from "./AttributeBox";
 import { AttributeEditDialog } from "./AttributeEditDialog";
 import { CharacterEditDialog } from "./CharacterEditDialog";
 import { ItemEditDialog } from "./ItemEditDialog";
 import { ItemList } from "./ItemList";
+import { CombatPanel, CombatLog } from "@/components/combat";
 
 interface CharacterDetailProps {
   character: Character;
@@ -37,6 +39,8 @@ export function CharacterDetail({ character, onBack, onUpdate }: CharacterDetail
   const [editingCharacter, setEditingCharacter] = useState(false);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
   const [addingItemList, setAddingItemList] = useState<"weapons" | "backpack" | "special" | null>(null);
+  const [inCombat, setInCombat] = useState(false);
+  const [activeTab, setActiveTab] = useState<"inventory" | "combat">("inventory");
 
   const handleSaveCs = (base: number) => {
     onUpdate({
@@ -366,6 +370,37 @@ export function CharacterDetail({ character, onBack, onUpdate }: CharacterDetail
 
   const epPercentage = Math.round((character.attributes.ep.current / (character.attributes.ep.base + epModifier)) * 100);
 
+  // Combat handlers
+  const handleStartCombat = () => {
+    setInCombat(true);
+    setActiveTab("combat");
+  };
+
+  const handleCombatComplete = (finalEp: number, consumedItemIds: string[], completedCombat: CompletedCombat) => {
+    // Update character EP and add combat to log
+    onUpdate({
+      attributes: {
+        ...character.attributes,
+        ep: { ...character.attributes.ep, current: finalEp },
+      },
+      // Remove consumed potions/items
+      items: character.items.filter(item => !consumedItemIds.includes(item.id)),
+      // Add completed combat to log
+      combatLog: [...(character.combatLog || []), completedCombat],
+    });
+    setInCombat(false);
+  };
+
+  const handleCombatCancel = () => {
+    setInCombat(false);
+  };
+
+  const handleDeleteCombat = (combatId: string) => {
+    onUpdate({
+      combatLog: (character.combatLog || []).filter(c => c.id !== combatId),
+    });
+  };
+
   return (
     <div className="space-y-4">
       <Button variant="ghost" onClick={onBack} className="gap-2 -ml-2">
@@ -426,42 +461,85 @@ export function CharacterDetail({ character, onBack, onUpdate }: CharacterDetail
         </CardContent>
       </Card>
 
-      {/* Item Lists */}
-      <div className="space-y-4">
-        <ItemList
-          title={t("weapons")}
-          items={weaponItems}
-          equipped={character.equippedWeapon}
-          addButtonLabel={t("addWeapon")}
-          onAddItem={() => handleAddItem("weapons")}
-          onEditItem={handleEditItem}
-          onEquipItem={handleEquipItem}
-          onUnequipItem={handleUnequipItem}
-          onReorder={handleReorderWeapons}
-        />
-        <ItemList
-          title={t("backpack")}
-          items={backpackItems}
-          addButtonLabel={t("addBackpackItem")}
-          onAddItem={() => handleAddItem("backpack")}
-          onEditItem={handleEditItem}
-          onUseItem={handleUseItem}
-          onReorder={handleReorderBackpack}
-        />
-        <ItemList
-          title={t("specialItems")}
-          items={specialItems}
-          equipped={character.equippedWeapon}
-          equippedSlots={character.equipped}
-          addButtonLabel={t("addSpecialItem")}
-          onAddItem={() => handleAddItem("special")}
-          onEditItem={handleEditItem}
-          onEquipItem={handleEquipItem}
-          onUnequipItem={handleUnequipItem}
-          onUseItem={handleUseItem}
-          onReorder={handleReorderSpecial}
-        />
-      </div>
+      {/* Tabs */}
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "inventory" | "combat")}>
+        <TabsList className="w-full grid grid-cols-2">
+          <TabsTrigger value="inventory" className="gap-2">
+            <Backpack className="w-4 h-4" />
+            {t("inventory")}
+          </TabsTrigger>
+          <TabsTrigger value="combat" className="gap-2">
+            <Swords className="w-4 h-4" />
+            {t("combat")}
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="inventory" className="space-y-4 mt-4">
+          <ItemList
+            title={t("weapons")}
+            items={weaponItems}
+            equipped={character.equippedWeapon}
+            addButtonLabel={t("addWeapon")}
+            onAddItem={() => handleAddItem("weapons")}
+            onEditItem={handleEditItem}
+            onEquipItem={handleEquipItem}
+            onUnequipItem={handleUnequipItem}
+            onReorder={handleReorderWeapons}
+          />
+          <ItemList
+            title={t("backpack")}
+            items={backpackItems}
+            addButtonLabel={t("addBackpackItem")}
+            onAddItem={() => handleAddItem("backpack")}
+            onEditItem={handleEditItem}
+            onUseItem={handleUseItem}
+            onReorder={handleReorderBackpack}
+          />
+          <ItemList
+            title={t("specialItems")}
+            items={specialItems}
+            equipped={character.equippedWeapon}
+            equippedSlots={character.equipped}
+            addButtonLabel={t("addSpecialItem")}
+            onAddItem={() => handleAddItem("special")}
+            onEditItem={handleEditItem}
+            onEquipItem={handleEquipItem}
+            onUnequipItem={handleUnequipItem}
+            onUseItem={handleUseItem}
+            onReorder={handleReorderSpecial}
+          />
+        </TabsContent>
+
+        <TabsContent value="combat" className="mt-4 space-y-4">
+          {inCombat ? (
+            <CombatPanel
+              character={character}
+              onComplete={handleCombatComplete}
+              onCancel={handleCombatCancel}
+            />
+          ) : (
+            <>
+              <Card>
+                <CardContent className="p-4">
+                  <Button 
+                    onClick={handleStartCombat} 
+                    className="w-full gap-2"
+                    variant="outline"
+                  >
+                    <Swords className="w-4 h-4" />
+                    {t("startCombat")}
+                  </Button>
+                </CardContent>
+              </Card>
+              
+              <CombatLog 
+                combatLog={character.combatLog || []} 
+                onDeleteCombat={handleDeleteCombat}
+              />
+            </>
+          )}
+        </TabsContent>
+      </Tabs>
 
       {/* Edit Dialogs */}
       <ItemEditDialog

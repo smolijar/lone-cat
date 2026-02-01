@@ -18,7 +18,7 @@ export function AttributeRoller({ label, icon, baseValue, rollValue, onRoll, dis
         <span className="font-semibold">{label}</span>
       </div>
 
-      <D10 value={rollValue ?? 0} onRoll={onRoll} size="sm" disabled={disabled} />
+      <D10 value={rollValue ?? undefined} onRoll={onRoll} size="sm" disabled={disabled} />
 
       <div className="flex items-center gap-1.5 text-sm">
         <span className="text-muted-foreground">{baseValue}</span>
