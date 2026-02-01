@@ -1,27 +1,11 @@
-import { useState } from "react";
-import { createCharacter } from "./char";
 import type { Character } from "./char";
 import { CharacterDetail, CharacterForm, CharacterList } from "./components/character";
 import { LanguageToggle } from "./components/LanguageToggle";
 import { RpgIcon } from "./components/ui/rpg-icon";
-import { useCharacterStorage, useRouter } from "./hooks";
+import { useCharacterStorage, useRouter, useCreateCharacterForm } from "./hooks";
 import { I18nProvider, useI18n } from "./i18n";
 import { createTestCharacter } from "./debug/testCharacter";
 import "./index.css";
-
-interface FormState {
-  name: string;
-  bookVol: number;
-  rolls: { cs: number | null; ep: number | null };
-  manualValues: { cs: string; ep: string };
-}
-
-const DEFAULT_FORM_STATE: FormState = {
-  name: "Lone Cat",
-  bookVol: 1,
-  rolls: { cs: null, ep: null },
-  manualValues: { cs: "15", ep: "25" },
-};
 
 function CreateCharacterPage({
   onCreated,
@@ -31,32 +15,11 @@ function CreateCharacterPage({
   onCancel: () => void;
 }) {
   const { t } = useI18n();
-  const [chickenMode, setChickenMode] = useState(false);
-  const [activeTab, setActiveTab] = useState("roll");
-  const [form, setForm] = useState<FormState>(DEFAULT_FORM_STATE);
-
-  const bothRolled = form.rolls.cs !== null && form.rolls.ep !== null;
-  const manualValid =
-    form.manualValues.cs !== "" &&
-    form.manualValues.ep !== "" &&
-    parseInt(form.manualValues.cs) >= 10 &&
-    parseInt(form.manualValues.cs) <= 19 &&
-    parseInt(form.manualValues.ep) >= 20 &&
-    parseInt(form.manualValues.ep) <= 29;
-
-  const canCreate = form.name.trim() !== "" && (activeTab === "roll" ? bothRolled : manualValid);
+  const formHook = useCreateCharacterForm();
 
   const handleCreate = () => {
-    if (!canCreate) return;
-
-    const book = { series: "lw" as const, vol: form.bookVol };
-    const character =
-      activeTab === "roll"
-        ? createCharacter(form.name, book, { rolls: { cs: form.rolls.cs!, ep: form.rolls.ep! } })
-        : createCharacter(form.name, book, {
-            values: { cs: parseInt(form.manualValues.cs), ep: parseInt(form.manualValues.ep) },
-          });
-
+    if (!formHook.isValid) return;
+    const character = formHook.createCharacter();
     onCreated(character);
   };
 
@@ -67,23 +30,23 @@ function CreateCharacterPage({
       </button>
 
       <CharacterForm
-        name={form.name}
-        onNameChange={name => setForm(prev => ({ ...prev, name }))}
-        bookVol={form.bookVol}
-        onBookVolChange={bookVol => setForm(prev => ({ ...prev, bookVol }))}
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        csRoll={form.rolls.cs}
-        epRoll={form.rolls.ep}
-        onCsRoll={cs => setForm(prev => ({ ...prev, rolls: { ...prev.rolls, cs } }))}
-        onEpRoll={ep => setForm(prev => ({ ...prev, rolls: { ...prev.rolls, ep } }))}
-        chickenMode={chickenMode}
-        onChickenModeToggle={() => setChickenMode(prev => !prev)}
-        csManual={form.manualValues.cs}
-        epManual={form.manualValues.ep}
-        onCsManualChange={cs => setForm(prev => ({ ...prev, manualValues: { ...prev.manualValues, cs } }))}
-        onEpManualChange={ep => setForm(prev => ({ ...prev, manualValues: { ...prev.manualValues, ep } }))}
-        canCreate={canCreate}
+        name={formHook.form.name}
+        onNameChange={formHook.setName}
+        bookVol={formHook.form.bookVol}
+        onBookVolChange={formHook.setBookVol}
+        activeTab={formHook.activeTab}
+        onTabChange={(tab) => formHook.setActiveTab(tab as "roll" | "manual")}
+        csRoll={formHook.form.rolls.cs}
+        epRoll={formHook.form.rolls.ep}
+        onCsRoll={formHook.rollCS}
+        onEpRoll={formHook.rollEP}
+        chickenMode={formHook.chickenMode}
+        onChickenModeToggle={formHook.toggleChickenMode}
+        csManual={formHook.form.manualValues.cs}
+        epManual={formHook.form.manualValues.ep}
+        onCsManualChange={formHook.setManualCS}
+        onEpManualChange={formHook.setManualEP}
+        canCreate={formHook.isValid}
         onCreate={handleCreate}
       />
     </div>

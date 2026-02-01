@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { RpgIcon } from "@/components/ui/rpg-icon";
 import { RotateCcw } from "lucide-react";
-import { AttributeDisplay } from "./AttributeDisplay";
+import { AttributeBox } from "./AttributeBox";
 
 interface CharacterSheetProps {
   name: string;
@@ -22,8 +22,8 @@ export function CharacterSheet({ name, cs, ep, epCap, onReset }: CharacterSheetP
         </div>
 
         <div className="grid grid-cols-2 gap-3 mb-6">
-          <AttributeDisplay label="Combat Skill" value={cs} icon="ra-sword" />
-          <AttributeDisplay label="Endurance" value={ep} maxValue={epCap} icon="ra-hearts" />
+          <AttributeBox label="Combat Skill" value={cs} icon="ra-sword" layout="vertical" />
+          <AttributeBox label="Endurance" value={ep} maxValue={epCap} icon="ra-hearts" layout="vertical" />
         </div>
 
         <Button variant="outline" onClick={onReset} className="w-full gap-2">

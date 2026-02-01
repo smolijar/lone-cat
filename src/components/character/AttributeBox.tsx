@@ -9,6 +9,7 @@ interface AttributeBoxProps {
   onClick?: () => void;
   colorBar?: { percentage: number };
   modifier?: number;
+  layout?: "horizontal" | "vertical";
 }
 
 function getHealthColor(percentage: number): string {
@@ -17,8 +18,36 @@ function getHealthColor(percentage: number): string {
   return "bg-red-500";
 }
 
-export function AttributeBox({ label, icon, value, maxValue, onClick, colorBar, modifier }: AttributeBoxProps) {
+export function AttributeBox({ 
+  label, 
+  icon, 
+  value, 
+  maxValue, 
+  onClick, 
+  colorBar, 
+  modifier,
+  layout = "horizontal" 
+}: AttributeBoxProps) {
   const displayValue = modifier ? value + modifier : value;
+  
+  if (layout === "vertical") {
+    return (
+      <div
+        onClick={onClick}
+        className={cn(
+          "flex flex-col items-center gap-1 p-3 bg-secondary/50 rounded-lg border border-border/50",
+          onClick && "cursor-pointer hover:bg-accent/50 transition-colors",
+        )}
+      >
+        <RpgIcon icon={icon} className="ra-lg text-primary" />
+        <span className="text-xs font-medium tracking-wide uppercase text-muted-foreground">{label}</span>
+        <span className="text-2xl font-black tabular-nums">
+          {value}
+          {maxValue !== undefined && <span className="text-muted-foreground text-sm">/{maxValue}</span>}
+        </span>
+      </div>
+    );
+  }
   
   return (
     <div

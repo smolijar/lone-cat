@@ -13,10 +13,11 @@ export function CombatHistory({ rounds }: CombatHistoryProps) {
   }
 
   // Calculate EP before damage for each round
-  const getEpBefore = (roundIndex: number, isPlayer: boolean) => {
+  const getEpBefore = (roundIndex: number, isPlayer: boolean): number => {
     if (roundIndex === 0) {
       // First round - we need to calculate from the "after" values
       const round = rounds[0];
+      if (!round) return 0;
       if (isPlayer) {
         return round.playerEpAfter + round.playerDamage;
       } else {
@@ -25,6 +26,7 @@ export function CombatHistory({ rounds }: CombatHistoryProps) {
     }
     // Use previous round's "after" value
     const prevRound = rounds[roundIndex - 1];
+    if (!prevRound) return 0;
     return isPlayer ? prevRound.playerEpAfter : prevRound.enemyEpAfter;
   };
 

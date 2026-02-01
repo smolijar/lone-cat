@@ -1,32 +1,17 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { useI18n } from "@/i18n";
 import { D10 } from "@/components/D10";
-import { Zap, Edit2, ChevronDown, ChevronRight } from "lucide-react";
+import { Zap } from "lucide-react";
 import type { Character } from "@/char";
 import type { CombatState } from "@/types/combat";
 import { getCombatResult } from "@/data/combatTable";
+import { calculateCombatRatio } from "@/lib/combat-utils";
 import { EnemyStats } from "./EnemyStats";
 import { CombatHistory } from "./CombatHistory";
-import { CombatModifierList } from "./CombatModifierList";
+import { CombatRatioOverrideDialog } from "./CombatRatioOverrideDialog";
+import { CombatModifiersCollapsible } from "./CombatModifiersCollapsible";
 
 interface CombatActiveProps {
   character: Character;
@@ -47,25 +32,19 @@ export function CombatActive({
 }: CombatActiveProps) {
   const { t } = useI18n();
   const [currentRoll, setCurrentRoll] = useState<number | null>(null);
-  const [overrideDialogOpen, setOverrideDialogOpen] = useState(false);
-  const [overrideInput, setOverrideInput] = useState("");
-  const [modifiersOpen, setModifiersOpen] = useState(false);
 
-  // Calculate effective player CS
-  const baseCS = character.attributes.cs.base;
-  const modifierCS = state.modifiers
-    .filter(m => m.enabled && m.attribute === "cs")
-    .reduce((sum, m) => sum + m.value, 0);
-  const effectiveCS = state.csOverride ?? (baseCS + modifierCS);
-  
-  // Calculate combat ratio (clamped to -11/11)
-  const calculatedRatio = effectiveCS - state.enemy.cs;
-  const clampedRatio = Math.max(-11, Math.min(11, calculatedRatio));
-  const combatRatio = state.ratioOverride ?? clampedRatio;
+  // Calculate combat ratio using the utility function
+  const ratioCalc = calculateCombatRatio(
+    character.attributes.cs.base,
+    state.modifiers,
+    state.enemy.cs,
+    state.csOverride,
+    state.ratioOverride
+  );
 
   // Calculate damage preview
   const damagePreview = currentRoll !== null ? (() => {
-    const result = getCombatResult(combatRatio, currentRoll);
+    const result = getCombatResult(ratioCalc.finalRatio, currentRoll);
     const enemyDamage = state.currentPlayerDoubleDamage ? result.enemyDamage * 2 : result.enemyDamage;
     const playerDamage = state.currentEnemyDoubleDamage ? result.playerDamage * 2 : result.playerDamage;
     return { enemyDamage, playerDamage };
@@ -93,23 +72,6 @@ export function CombatActive({
     onUpdateState({ modifiers: updatedModifiers });
   };
 
-  const handleOpenOverride = () => {
-    setOverrideInput(state.ratioOverride?.toString() ?? "");
-    setOverrideDialogOpen(true);
-  };
-
-  const handleSetOverride = () => {
-    const value = parseInt(overrideInput);
-    if (!isNaN(value)) {
-      onUpdateState({ ratioOverride: value });
-    }
-    setOverrideDialogOpen(false);
-  };
-
-  const handleClearOverride = () => {
-    onUpdateState({ ratioOverride: null });
-  };
-
   return (
     <Card>
       <CardHeader>
@@ -123,7 +85,7 @@ export function CombatActive({
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold">{character.name}</h3>
               <div className="text-sm text-muted-foreground">
-                {t("combatSkillShort")}: {effectiveCS} ({modifierCS > 0 ? "+" : ""}{modifierCS})
+                {t("combatSkillShort")}: {ratioCalc.effectiveCS} ({ratioCalc.modifierCS > 0 ? "+" : ""}{ratioCalc.modifierCS})
               </div>
             </div>
             <div className="flex items-center gap-3">
@@ -159,132 +121,35 @@ export function CombatActive({
               <div className="flex items-center gap-2">
                 <div className={state.ratioOverride !== null ? "text-3xl font-bold line-through opacity-60" : "text-3xl font-bold"}>
                   {state.ratioOverride !== null ? (
-                    <>{clampedRatio > 0 ? "+" : ""}{clampedRatio}</>
+                    <>{ratioCalc.clampedRatio > 0 ? "+" : ""}{ratioCalc.clampedRatio}</>
                   ) : (
-                    <>{combatRatio > 0 ? "+" : ""}{combatRatio}</>
+                    <>{ratioCalc.finalRatio > 0 ? "+" : ""}{ratioCalc.finalRatio}</>
                   )}
                 </div>
                 {state.ratioOverride !== null && (
                   <div className="text-3xl font-bold text-primary">
-                    {combatRatio > 0 ? "+" : ""}{combatRatio}
+                    {ratioCalc.finalRatio > 0 ? "+" : ""}{ratioCalc.finalRatio}
                   </div>
                 )}
-                <Dialog open={overrideDialogOpen} onOpenChange={setOverrideDialogOpen}>
-                  <DialogTrigger asChild>
-                    <Button
-                      size="icon"
-                      variant={state.ratioOverride !== null ? "default" : "ghost"}
-                      className="h-6 w-6"
-                      onClick={handleOpenOverride}
-                    >
-                      <Edit2 className="h-3 w-3" />
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>{t("overrideRatio")}</DialogTitle>
-                      <DialogDescription>
-                        {t("combatRatio")}: {clampedRatio > 0 ? "+" : ""}{clampedRatio}
-                      </DialogDescription>
-                    </DialogHeader>
-                    <div className="py-4">
-                      <Input
-                        type="number"
-                        value={overrideInput}
-                        onChange={(e) => setOverrideInput(e.target.value)}
-                        placeholder={t("override")}
-                        className="text-center text-lg"
-                        min={-11}
-                        max={11}
-                      />
-                    </div>
-                    <DialogFooter>
-                      <Button variant="outline" onClick={() => setOverrideDialogOpen(false)}>
-                        {t("cancel")}
-                      </Button>
-                      {state.ratioOverride !== null && (
-                        <Button variant="destructive" onClick={() => {
-                          handleClearOverride();
-                          setOverrideDialogOpen(false);
-                        }}>
-                          {t("clearOverride")}
-                        </Button>
-                      )}
-                      <Button onClick={handleSetOverride}>
-                        {t("setOverride")}
-                      </Button>
-                    </DialogFooter>
-                  </DialogContent>
-                </Dialog>
+                <CombatRatioOverrideDialog
+                  calculatedRatio={ratioCalc.clampedRatio}
+                  currentOverride={state.ratioOverride}
+                  onSetOverride={(ratio) => onUpdateState({ ratioOverride: ratio })}
+                  onClearOverride={() => onUpdateState({ ratioOverride: null })}
+                />
               </div>
             </div>
           </div>
 
-          {/* Modifiers Collapsible - inside ratio box */}
-          <Collapsible
-            open={modifiersOpen}
-            onOpenChange={setModifiersOpen}
-            className="border-t mt-3 pt-3"
-          >
-            <CollapsibleTrigger asChild>
-              <Button variant="ghost" className="w-full justify-between p-2 h-auto">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium">{t("modifiers")}</span>
-                  {(() => {
-                    const epBonus = state.modifiers
-                      .filter(m => m.enabled && m.attribute === "ep")
-                      .reduce((sum, m) => sum + m.value, 0);
-                    return epBonus > 0 ? (
-                      <span className="text-xs text-muted-foreground">
-                        ({t("enduranceShort")} +{epBonus})
-                      </span>
-                    ) : null;
-                  })()}
-                </div>
-                {modifiersOpen ? (
-                  <ChevronDown className="h-4 w-4" />
-                ) : (
-                  <ChevronRight className="h-4 w-4" />
-                )}
-              </Button>
-            </CollapsibleTrigger>
-            <CollapsibleContent className="pt-2 space-y-3">
-              <CombatModifierList
-                modifiers={state.modifiers}
-                onToggle={handleToggleModifier}
-                disabled={false}
-              />
-              
-              {/* Multiplier Toggles - inside collapsible */}
-              <div className="border-t pt-3">
-                <div className="text-sm font-medium mb-2">{t("damageModifiers")}</div>
-                <div className="flex flex-col gap-2">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <Checkbox
-                      id="player-2x-active"
-                      checked={state.currentPlayerDoubleDamage}
-                      onCheckedChange={(checked) => onUpdateState({
-                        currentPlayerDoubleDamage: checked === true
-                      })}
-                    />
-                    <Zap className="h-4 w-4 text-green-600" />
-                    <span className="text-sm">{t("playerDouble")}</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <Checkbox
-                      id="enemy-2x-active"
-                      checked={state.currentEnemyDoubleDamage}
-                      onCheckedChange={(checked) => onUpdateState({
-                        currentEnemyDoubleDamage: checked === true
-                      })}
-                    />
-                    <Zap className="h-4 w-4 text-red-600" />
-                    <span className="text-sm">{t("enemyDouble")}</span>
-                  </label>
-                </div>
-              </div>
-            </CollapsibleContent>
-          </Collapsible>
+          {/* Modifiers Collapsible */}
+          <CombatModifiersCollapsible
+            modifiers={state.modifiers}
+            onToggleModifier={handleToggleModifier}
+            playerDoubleDamage={state.currentPlayerDoubleDamage}
+            enemyDoubleDamage={state.currentEnemyDoubleDamage}
+            onTogglePlayerDouble={(enabled) => onUpdateState({ currentPlayerDoubleDamage: enabled })}
+            onToggleEnemyDouble={(enabled) => onUpdateState({ currentEnemyDoubleDamage: enabled })}
+          />
         </div>
 
         {/* Dice & Actions */}

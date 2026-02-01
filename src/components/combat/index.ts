@@ -6,3 +6,5 @@ export { CombatHistory } from "./CombatHistory";
 export { CombatModifierList } from "./CombatModifierList";
 export { EnemyStats } from "./EnemyStats";
 export { CombatLog } from "./CombatLog";
+export { CombatRatioOverrideDialog } from "./CombatRatioOverrideDialog";
+export { CombatModifiersCollapsible } from "./CombatModifiersCollapsible";
