@@ -1,7 +1,7 @@
 import { test, expect, describe } from "bun:test";
 import type { Character, Item } from "@/char";
 import type { CombatModifier } from "@/types/combat";
-import { WeaponType, WearableType } from "@/char";
+import { WeaponType, WearableType } from "@/systems/lone-wolf";
 import {
   calculateCombatRatio,
   getInitialCombatModifiers,

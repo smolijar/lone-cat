@@ -1,11 +1,10 @@
 import type { Character } from "@/char";
-import { WeaponType, WearableType } from "@/char";
 import { useI18n } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RpgIcon } from "@/components/ui/rpg-icon";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { FileText, Plus, GripVertical } from "lucide-react";
+import { FileText, GripVertical, Pencil, Pin, PinOff, Plus } from "lucide-react";
 import {
   DndContext,
   closestCenter,
@@ -15,14 +14,9 @@ import {
   useSensors,
   type DragEndEvent,
 } from "@dnd-kit/core";
-import {
-  arrayMove,
-  SortableContext,
-  sortableKeyboardCoordinates,
-  useSortable,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
+import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import type { CSSProperties, HTMLAttributes } from "react";
 
 type Item = Character["items"][number];
 
@@ -31,13 +25,20 @@ interface ItemListProps {
   items: Item[];
   equipped?: string | null;
   equippedSlots?: Record<string, string>;
+  capacity?: number | null;
+  emptyStateTitle?: string;
+  emptyStateHint?: string;
   addButtonLabel: string;
   onAddItem: () => void;
   onEditItem: (item: Item) => void;
   onEquipItem?: (itemId: string) => void;
   onUnequipItem?: (itemId: string) => void;
   onUseItem?: (itemId: string) => void;
+  onDeleteItem?: (itemId: string) => void;
   onReorder?: (itemIds: string[]) => void;
+  pinnedItems?: string[];
+  onTogglePin?: (itemId: string) => void;
+  scrollToItemId?: string | null;
 }
 
 const ITEM_TYPE_ICONS: Record<string, string> = {
@@ -56,47 +57,6 @@ const ITEM_TYPE_ICONS: Record<string, string> = {
   misc: "ra-satchel",
 };
 
-const WEAPON_TYPE_ICONS: Partial<Record<WeaponType, string>> = {
-  [WeaponType.Dagger]: "ra-knife",
-  [WeaponType.Spear]: "ra-trident",
-  [WeaponType.Mace]: "ra-mace",
-  [WeaponType.ShortSword]: "ra-sword",
-  [WeaponType.Warhammer]: "ra-hammer",
-  [WeaponType.Sword]: "ra-sword",
-  [WeaponType.Axe]: "ra-axe",
-  [WeaponType.Quarterstaff]: "ra-wooden-staff",
-  [WeaponType.Broadsword]: "ra-broadsword",
-  [WeaponType.Bow]: "ra-bow",
-};
-
-const WEARABLE_TYPE_ICONS: Partial<Record<WearableType, string>> = {
-  [WearableType.OffHand]: "ra-shield",
-  [WearableType.Head]: "ra-helmet",
-  [WearableType.Chest]: "ra-vest",
-  [WearableType.Arms]: "ra-bracer",
-  [WearableType.Back]: "ra-cape",
-};
-
-function getItemIcon(item: Item): string {
-  if (item.type === "weapon" && item.weaponType) {
-    const icon = WEAPON_TYPE_ICONS[item.weaponType];
-    return (icon ?? ITEM_TYPE_ICONS.weapon) as string;
-  }
-  if (item.type === "wearable" && item.wearableType) {
-    const icon = WEARABLE_TYPE_ICONS[item.wearableType];
-    return (icon ?? ITEM_TYPE_ICONS.wearable) as string;
-  }
-  const icon = ITEM_TYPE_ICONS[item.type];
-  return (icon ?? ITEM_TYPE_ICONS.misc) as string;
-}
-
-function formatModifiers(item: Item): string {
-  if (!item.modifiers || item.modifiers.length === 0) return "";
-  return item.modifiers
-    .map(mod => `${mod.attribute.toUpperCase()} ${mod.value > 0 ? "+" : ""}${mod.value}`)
-    .join(", ");
-}
-
 function isItemEquippable(item: Item): boolean {
   return item.type === "weapon" || item.type === "wearable";
 }
@@ -106,71 +66,64 @@ function isItemConsumable(item: Item): boolean {
 }
 
 function isItemEquipped(item: Item, equipped?: string | null, equippedSlots?: Record<string, string>): boolean {
-  if (item.type === "weapon") {
-    return equipped === item.id;
-  }
+  if (item.type === "weapon") return equipped === item.id;
   if (item.type === "wearable" && item.wearableType && equippedSlots) {
     return equippedSlots[item.wearableType] === item.id;
   }
   return false;
 }
 
-interface SortableItemProps {
+interface ItemRowProps {
   item: Item;
   itemEquipped: boolean;
-  modifiersText: string;
   onEditItem: (item: Item) => void;
   onEquipItem?: (itemId: string) => void;
   onUnequipItem?: (itemId: string) => void;
   onUseItem?: (itemId: string) => void;
+  onDeleteItem?: (itemId: string) => void;
+  onTogglePin?: (itemId: string) => void;
+  pinned?: boolean;
+  dragAttributes?: HTMLAttributes<HTMLDivElement>;
+  dragListeners?: Record<string, unknown>;
+  containerRef?: (node: HTMLDivElement | null) => void;
+  style?: CSSProperties;
 }
 
-function SortableItem({
+function ItemRow({
   item,
   itemEquipped,
-  modifiersText,
   onEditItem,
   onEquipItem,
   onUnequipItem,
   onUseItem,
-}: SortableItemProps) {
+  onDeleteItem,
+  onTogglePin,
+  pinned,
+  dragAttributes,
+  dragListeners,
+  containerRef,
+  style,
+}: ItemRowProps) {
   const { t } = useI18n();
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: item.id });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.5 : 1,
-  };
 
   return (
     <div
-      ref={setNodeRef}
+      ref={containerRef}
       style={style}
-      className="flex items-center gap-2 p-2 rounded-md border bg-card hover:bg-accent/50 transition-colors"
+      className="group flex items-center gap-1.5 rounded-md border px-1.5 py-0.5"
     >
-      <div
-        {...attributes}
-        {...listeners}
-        className="cursor-grab active:cursor-grabbing touch-none"
-      >
-        <GripVertical className="w-4 h-4 text-muted-foreground" />
+      <div {...dragAttributes} {...dragListeners} className="cursor-grab active:cursor-grabbing touch-none text-muted-foreground">
+        <GripVertical className="h-3.5 w-3.5" />
       </div>
-      <RpgIcon icon={getItemIcon(item)} className="text-muted-foreground flex-shrink-0" />
-      <div className="flex-1 min-w-0 cursor-pointer" onClick={() => onEditItem(item)}>
+      <RpgIcon icon={ITEM_TYPE_ICONS[item.type] ?? ITEM_TYPE_ICONS.misc} className="text-muted-foreground" />
+      <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onEditItem(item)}>
         <div className="flex items-center gap-2">
-          <span className="text-sm font-medium truncate">{item.name}</span>
+          <span className="truncate text-sm font-medium">{item.name}</span>
+          {itemEquipped && <span className="rounded bg-secondary px-1 py-0 text-[10px]">{t("equipped")}</span>}
           {item.note && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <FileText className="w-3 h-3 text-muted-foreground flex-shrink-0" />
+                <FileText className="h-3 w-3 text-muted-foreground" />
               </TooltipTrigger>
               <TooltipContent>
                 <p className="max-w-xs whitespace-pre-wrap">{item.note}</p>
@@ -178,27 +131,52 @@ function SortableItem({
             </Tooltip>
           )}
         </div>
-        {modifiersText && <p className="text-xs text-muted-foreground">{modifiersText}</p>}
+      </button>
+      <div className="flex items-center gap-1">
+        {onTogglePin && (
+          <Button size="icon-sm" variant="ghost" onClick={() => onTogglePin(item.id)}>
+            {pinned ? <PinOff className="h-3 w-3" /> : <Pin className="h-3 w-3" />}
+          </Button>
+        )}
+        <Button size="icon-sm" variant="ghost" onClick={() => onEditItem(item)}>
+          <Pencil className="h-3 w-3" />
+        </Button>
+        {isItemEquippable(item) && onEquipItem && onUnequipItem && (
+          <Button
+            size="sm"
+            variant={itemEquipped ? "default" : "outline"}
+            onClick={() => (itemEquipped ? onUnequipItem(item.id) : onEquipItem(item.id))}
+          >
+            {itemEquipped ? t("equipped") : t("use")}
+          </Button>
+        )}
+        {isItemConsumable(item) && item.modifiers?.some(m => m.attribute === "ep") && onUseItem && (
+          <Button size="sm" className="h-7 px-2" variant="outline" onClick={() => onUseItem(item.id)}>
+            {t("use")}
+          </Button>
+        )}
+        {onDeleteItem && (
+          <Button size="sm" className="h-7 px-2" variant="ghost" onClick={() => onDeleteItem(item.id)}>
+            {t("delete")}
+          </Button>
+        )}
       </div>
-      {isItemEquippable(item) && onEquipItem && onUnequipItem && (
-        <Button
-          size="icon-sm"
-          variant={itemEquipped ? "default" : "outline"}
-          onClick={() => (itemEquipped ? onUnequipItem(item.id) : onEquipItem(item.id))}
-        >
-          <RpgIcon icon="ra-shield" className={`text-sm ${itemEquipped ? "text-primary-foreground" : ""}`} />
-        </Button>
-      )}
-      {isItemConsumable(item) && item.modifiers?.some(m => m.attribute === "ep") && onUseItem && (
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => onUseItem(item.id)}
-        >
-          {t("use")}
-        </Button>
-      )}
     </div>
+  );
+}
+
+function SortableItem(props: ItemRowProps & { dragId: string }) {
+  const { dragId, ...rowProps } = props;
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: dragId });
+
+  return (
+    <ItemRow
+      {...rowProps}
+      dragAttributes={attributes}
+      dragListeners={listeners}
+      containerRef={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }}
+    />
   );
 }
 
@@ -207,79 +185,88 @@ export function ItemList({
   items,
   equipped,
   equippedSlots,
+  capacity = null,
   addButtonLabel,
   onAddItem,
   onEditItem,
   onEquipItem,
   onUnequipItem,
   onUseItem,
+  onDeleteItem,
   onReorder,
+  pinnedItems = [],
+  onTogglePin,
+  scrollToItemId,
 }: ItemListProps) {
   const { t } = useI18n();
-  
+  const isFull = capacity !== null && items.length >= capacity;
+
+  const sortedItems = [...items].sort((a, b) => {
+    const pinnedSet = new Set(pinnedItems);
+    const aPinned = pinnedSet.has(a.id);
+    const bPinned = pinnedSet.has(b.id);
+    if (aPinned && !bPinned) return -1;
+    if (!aPinned && bPinned) return 1;
+    return 0;
+  });
+
   const sensors = useSensors(
     useSensor(PointerSensor),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
-
-    if (over && active.id !== over.id && onReorder) {
-      const oldIndex = items.findIndex(item => item.id === active.id);
-      const newIndex = items.findIndex(item => item.id === over.id);
-      
-      const newItems = arrayMove(items, oldIndex, newIndex);
-      onReorder(newItems.map(item => item.id));
-    }
+    if (!over || active.id === over.id || !onReorder) return;
+    const oldIndex = sortedItems.findIndex(item => item.id === active.id);
+    const newIndex = sortedItems.findIndex(item => item.id === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
+    onReorder(arrayMove(sortedItems, oldIndex, newIndex).map(item => item.id));
   };
-  
+
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base">{title}</CardTitle>
+      <CardHeader className="space-y-1 pb-1 pt-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-sm font-semibold">
+            {title}
+            {capacity !== null && <span className="ml-2 text-xs text-muted-foreground">{items.length}/{capacity}</span>}
+          </CardTitle>
+        </div>
       </CardHeader>
-      <CardContent className="space-y-2">
-        <TooltipProvider>
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={handleDragEnd}
-          >
-            <SortableContext
-              items={items.map(item => item.id)}
-              strategy={verticalListSortingStrategy}
-            >
-              {items.map(item => {
-                const itemEquipped = isItemEquipped(item, equipped, equippedSlots);
-                const modifiersText = formatModifiers(item);
+      <CardContent className="space-y-1.5 pt-1 pb-2">
 
-                return (
-                  <SortableItem
-                    key={item.id}
-                    item={item}
-                    itemEquipped={itemEquipped}
-                    modifiersText={modifiersText}
-                    onEditItem={onEditItem}
-                    onEquipItem={onEquipItem}
-                    onUnequipItem={onUnequipItem}
-                    onUseItem={onUseItem}
-                  />
-                );
-              })}
+        <TooltipProvider>
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+            <SortableContext items={sortedItems.map(item => item.id)} strategy={verticalListSortingStrategy}>
+              <div className="space-y-0.5">
+                {sortedItems.map(item => (
+                  <div key={item.id} data-item-id={item.id} className={scrollToItemId === item.id ? "animate-slide-in" : ""}>
+                    <SortableItem
+                      dragId={item.id}
+                      item={item}
+                      itemEquipped={isItemEquipped(item, equipped, equippedSlots)}
+                      onEditItem={onEditItem}
+                      onEquipItem={onEquipItem}
+                      onUnequipItem={onUnequipItem}
+                      onUseItem={onUseItem}
+                      onDeleteItem={onDeleteItem}
+                      onTogglePin={onTogglePin}
+                      pinned={pinnedItems.includes(item.id)}
+                    />
+                  </div>
+                ))}
+              </div>
             </SortableContext>
           </DndContext>
         </TooltipProvider>
-        <Button
-          variant="ghost"
-          className="w-full gap-2 text-muted-foreground hover:text-foreground"
-          onClick={onAddItem}
-        >
-          <Plus className="w-4 h-4" />
-          {addButtonLabel}
-        </Button>
+
+        {!isFull && (
+          <Button variant="ghost" className="h-8 w-full gap-1.5 text-muted-foreground hover:text-foreground" onClick={onAddItem}>
+            <Plus className="h-4 w-4" />
+            {addButtonLabel}
+          </Button>
+        )}
       </CardContent>
     </Card>
   );

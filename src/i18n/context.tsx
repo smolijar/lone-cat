@@ -1,7 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, useMemo } from "react";
 import type { ReactNode } from "react";
-import { translations, getBookName, BOOKS } from "./translations";
+import { translations, BOOKS } from "./translations";
 import type { Locale, TranslationKey } from "./translations";
+import { getSystem, GameSystemId, type BookDefinition } from "@/systems";
 
 const STORAGE_KEY = "lone-cat-locale";
 
@@ -10,7 +11,8 @@ interface I18nContextValue {
   setLocale: (locale: Locale) => void;
   t: (key: TranslationKey) => string;
   bookName: (vol: number) => string;
-  books: typeof BOOKS;
+  books: typeof BOOKS; // Legacy - still supports old format
+  getSystemBooks: (systemId: GameSystemId) => BookDefinition[];
 }
 
 const I18nContext = createContext<I18nContextValue | null>(null);
@@ -44,13 +46,25 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const bookName = useCallback(
     (vol: number): string => {
-      return getBookName(vol, locale);
+      // Legacy function - still works for LW books
+      const lwSystem = getSystem(GameSystemId.LoneWolf);
+      const books = lwSystem.getBooks(locale);
+      const book = books.find(b => b.vol === vol);
+      return book?.name ?? `Book ${vol}`;
+    },
+    [locale],
+  );
+
+  const getSystemBooks = useCallback(
+    (systemId: GameSystemId): BookDefinition[] => {
+      const system = getSystem(systemId);
+      return system.getBooks(locale);
     },
     [locale],
   );
 
   return (
-    <I18nContext.Provider value={{ locale, setLocale, t, bookName, books: BOOKS }}>
+    <I18nContext.Provider value={{ locale, setLocale, t, bookName, books: BOOKS, getSystemBooks }}>
       {children}
     </I18nContext.Provider>
   );

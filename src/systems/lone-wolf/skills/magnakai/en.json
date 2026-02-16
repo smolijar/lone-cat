@@ -1,0 +1,52 @@
+[
+  {
+    "id": "huntmastery",
+    "name": "Huntmastery",
+    "description": "Advanced mastery of wilderness survival, enabling superior tracking, foraging, and movement through hostile terrain."
+  },
+  {
+    "id": "pathsmanship",
+    "name": "Pathsmanship",
+    "description": "Refined awareness of routes and terrain that helps identify safer paths and avoid natural or hidden hazards."
+  },
+  {
+    "id": "curing",
+    "name": "Curing",
+    "description": "Improved healing knowledge that helps recover from wounds, resist sickness, and stabilize the body after hardship."
+  },
+  {
+    "id": "invisibility",
+    "name": "Invisibility",
+    "description": "Allows a Magnakai to remain unseen by blending mind and movement, especially when not directly observed."
+  },
+  {
+    "id": "psiscreen",
+    "name": "Psi-screen",
+    "description": "Strengthens mental defenses against psychic assault and hostile influence."
+  },
+  {
+    "id": "nexus",
+    "name": "Nexus",
+    "description": "Develops sensitivity to psychic and magical focal points, useful when confronting unnatural forces."
+  },
+  {
+    "id": "psisurge",
+    "name": "Psi-surge",
+    "description": "Channels focused psychic power to bolster combat performance in critical moments."
+  },
+  {
+    "id": "divination",
+    "name": "Divination",
+    "description": "Heightens precognitive awareness, helping a Magnakai detect hidden intent, danger, and the true nature of people or objects."
+  },
+  {
+    "id": "animal_control",
+    "name": "Animal Control",
+    "description": "Deepens command over animal behavior, enabling influence over a wider range of creatures."
+  },
+  {
+    "id": "weaponmastery",
+    "name": "Weaponmastery",
+    "description": "Extends Kai weapon training to all weapon groups, granting broader combat expertise and improved effectiveness in battle."
+  }
+]

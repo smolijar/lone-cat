@@ -30,10 +30,13 @@ function CreateCharacterPage({
       </button>
 
       <CharacterForm
+        step={formHook.step}
         name={formHook.form.name}
         onNameChange={formHook.setName}
-        bookVol={formHook.form.bookVol}
-        onBookVolChange={formHook.setBookVol}
+        systemId={formHook.form.systemId}
+        onSystemIdChange={formHook.setSystemId}
+        bookId={formHook.form.bookId}
+        onBookIdChange={formHook.setBookId}
         activeTab={formHook.activeTab}
         onTabChange={(tab) => formHook.setActiveTab(tab as "roll" | "manual")}
         csRoll={formHook.form.rolls.cs}
@@ -46,7 +49,17 @@ function CreateCharacterPage({
         epManual={formHook.form.manualValues.ep}
         onCsManualChange={formHook.setManualCS}
         onEpManualChange={formHook.setManualEP}
-        canCreate={formHook.isValid}
+        availableSkills={formHook.availableSkills}
+        disciplineLimit={formHook.disciplineLimit}
+        selectedSkillIds={formHook.form.selectedSkillIds}
+        skillDetails={formHook.form.skillDetails}
+        onAddSkill={formHook.addSkill}
+        onRemoveSkill={formHook.removeSkill}
+        onSetSkillDetail={formHook.setSkillDetail}
+        step1Valid={formHook.step1Valid}
+        step2Valid={formHook.step2Valid}
+        onNext={formHook.nextStep}
+        onBack={formHook.prevStep}
         onCreate={handleCreate}
       />
     </div>
@@ -56,7 +69,7 @@ function CreateCharacterPage({
 function AppContent() {
   const { t } = useI18n();
   const { route, navigate } = useRouter();
-  const { characters, addCharacter, updateCharacter, deleteCharacter, getCharacter } = useCharacterStorage();
+  const { characters, addCharacter, updateCharacter, deleteCharacter, cloneCharacter, getCharacter } = useCharacterStorage();
 
   const handleCharacterCreated = (character: Character) => {
     addCharacter(character);
@@ -77,16 +90,18 @@ function AppContent() {
   return (
     <div className="min-h-screen w-full p-4 md:p-6">
       <div className="max-w-md mx-auto space-y-4">
-        <header className="flex items-center justify-between py-2">
-          <div
-            className="flex items-center gap-2 cursor-pointer"
-            onClick={() => navigate({ path: "list" })}
-          >
-            <RpgIcon icon="ra-player" className="ra-lg text-primary" />
-            <h1 className="text-xl font-black tracking-tight">{t("appTitle")}</h1>
-          </div>
-          <LanguageToggle />
-        </header>
+        {route.path !== "character" && (
+          <header className="flex items-center justify-between py-2">
+            <div
+              className="flex items-center gap-2 cursor-pointer"
+              onClick={() => navigate({ path: "list" })}
+            >
+              <RpgIcon icon="ra-player" className="ra-lg text-primary" />
+              <h1 className="text-xl font-black tracking-tight">{t("appTitle")}</h1>
+            </div>
+            <LanguageToggle />
+          </header>
+        )}
 
         {route.path === "list" && (
           <CharacterList
@@ -95,6 +110,7 @@ function AppContent() {
             onCreate={() => navigate({ path: "create" })}
             onCreateTest={handleCreateTestCharacter}
             onDelete={deleteCharacter}
+            onClone={cloneCharacter}
           />
         )}
 
@@ -119,13 +135,13 @@ function AppContent() {
                   </div>
                 );
               }
-              return (
-                <CharacterDetail
-                  character={character}
-                  onBack={() => navigate({ path: "list" })}
-                  onUpdate={updates => updateCharacter(character.id, updates)}
-                />
-              );
+                return (
+                  <CharacterDetail
+                    character={character}
+                    allCharacters={characters}
+                    onUpdate={updates => updateCharacter(character.id, updates)}
+                  />
+                );
             })()}
           </>
         )}

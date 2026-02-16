@@ -1,5 +1,5 @@
 import { test, expect, describe } from "bun:test";
-import { getCombatResult, COMBAT_TABLE } from "./combatTable";
+import { getCombatResult, COMBAT_TABLE } from "./combat-table";
 
 describe("getCombatResult", () => {
   test("returns correct result for ratio +10, roll 9", () => {

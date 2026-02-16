@@ -1,0 +1,52 @@
+[
+  {
+    "id": "camouflage",
+    "name": "Maskování",
+    "description": "Tato disciplína umožňuje Pánovi Kai splynout s okolím. Na venkově se může neviditelně skrýt mezi stromy a skálami a projít kolem nepřítele bez povšimnutí. Ve městě mu umožňuje vypadat a znít jako místní obyvatel a může mu pomoci najít úkryt nebo bezpečné místo."
+  },
+  {
+    "id": "hunting",
+    "name": "Lov",
+    "description": "Tato dovednost zajišťuje, že Pán Kai nikdy nebude hladovět ve volné přírodě. Vždy bude schopen ulovit potravu pro sebe, kromě oblastí pustin nebo pouští. Dovednost také umožňuje Pánu Kai pohybovat se s velkou rychlostí a obratností."
+  },
+  {
+    "id": "sixth_sense",
+    "name": "Šestý smysl",
+    "description": "Tato dovednost může varovat Pána Kai před hrozícím nebezpečím. Může také odhalit skutečný záměr cizince nebo podivného předmětu, se kterým se ve svém dobrodružství setkáte."
+  },
+  {
+    "id": "tracking",
+    "name": "Stopování",
+    "description": "Tato dovednost umožňuje Pánu Kai zvolit správnou cestu ve volné přírodě, objevit umístění osoby nebo předmětu ve městě a číst tajemství stop nebo šlépějí."
+  },
+  {
+    "id": "healing",
+    "name": "Léčitelství",
+    "description": "Tato disciplína může být použita k obnovení bodů KONDICE ztracených v boji. Pokud vlastníte tuto dovednost, můžete obnovit 1 bod KONDICE k vašemu celkovému součtu za každou číslovanou sekci knihy, kterou projdete a nejste zapojeni do boje."
+  },
+  {
+    "id": "weaponskill",
+    "name": "Ovládání zbraně",
+    "description": "Při vstupu do kláštera Kai je každý nováček vyučen v ovládání jednoho typu zbraně. Pokud má být Ovládání zbraně jednou z vašich disciplín Kai, vyberte číslo obvyklým způsobem z Tabulky náhodných čísel a pak najděte odpovídající zbraň ze seznamu níže. To je zbraň, ve které máte dovednost. Když vstoupíte do boje s touto zbraní, přidejte 2 body k vašemu UMĚNÍ BOJE."
+  },
+  {
+    "id": "mindshield",
+    "name": "Nehmotná clona",
+    "description": "Temní pánové a mnoho zlých tvorů v jejich velení má schopnost na vás zaútočit pomocí své Mentální síly. Disciplína Kai Nehmotná clona vám zabraňuje ztratit body KONDICE, když jste vystaveni této formě útoku."
+  },
+  {
+    "id": "mindblast",
+    "name": "Útok duševní silou",
+    "description": "To umožňuje Pánu Kai zaútočit na nepřítele pomocí síly jeho mysli. Může být použito současně s normálními bojovými zbraněmi a přidává dva extra body k vašemu UMĚNÍ BOJE. Ne všichni tvorové, se kterými se v tomto dobrodružství setkáte, budou zraněni Útokem duševní silou. Budete informováni, pokud je tvor imunní."
+  },
+  {
+    "id": "animal_kinship",
+    "name": "Spřízněnost se zvířaty",
+    "description": "Tato dovednost umožňuje Pánu Kai komunikovat s některými zvířaty a být schopen uhodnout záměry ostatních."
+  },
+  {
+    "id": "mind_over_matter",
+    "name": "Ovládání hmoty myšlenkou",
+    "description": "Ovládnutí této disciplíny umožňuje Pánu Kai pohybovat malými předměty pomocí síly mysli a koncentrace."
+  }
+]

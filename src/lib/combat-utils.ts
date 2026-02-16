@@ -1,5 +1,13 @@
 import type { CombatModifier, CombatState } from "@/types/combat";
 import type { Character } from "@/char";
+import { getActiveLoreCircles } from "@/systems/lone-wolf/lore-circles";
+
+const LORE_CIRCLE_MODIFIER_NAME: Record<string, string> = {
+  fire: "Circle of Fire",
+  light: "Circle of Light",
+  solaris: "Circle of Solaris",
+  spirit: "Circle of the Spirit",
+};
 
 export interface CombatRatioCalculation {
   baseCS: number;
@@ -83,6 +91,41 @@ export function getInitialCombatModifiers(character: Character): CombatModifier[
           enabled: true,
           source: "equipment",
         });
+      });
+    }
+  });
+
+  if (character.skills?.includes("weaponmastery")) {
+    modifiers.push({
+      itemId: "skill-weaponmastery",
+      name: "Weaponmastery",
+      attribute: "cs",
+      value: 3,
+      enabled: true,
+      source: "equipment",
+    });
+  }
+
+  const activeLoreCircles = getActiveLoreCircles(character);
+  activeLoreCircles.forEach(circle => {
+    if (circle.csBonus > 0) {
+      modifiers.push({
+        itemId: `skill-lore-circle-${circle.id}-cs`,
+        name: LORE_CIRCLE_MODIFIER_NAME[circle.id] ?? circle.id,
+        attribute: "cs",
+        value: circle.csBonus,
+        enabled: true,
+        source: "equipment",
+      });
+    }
+    if (circle.epBonus > 0) {
+      modifiers.push({
+        itemId: `skill-lore-circle-${circle.id}-ep`,
+        name: LORE_CIRCLE_MODIFIER_NAME[circle.id] ?? circle.id,
+        attribute: "ep",
+        value: circle.epBonus,
+        enabled: true,
+        source: "equipment",
       });
     }
   });

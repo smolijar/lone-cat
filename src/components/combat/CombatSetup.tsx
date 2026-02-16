@@ -3,6 +3,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 import { Input } from "@/components/ui/input";
 import { NumberInput } from "@/components/ui/number-input";
 import { useI18n } from "@/i18n";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Sword, Heart } from "lucide-react";
 import type { Character } from "@/char";
 import type { CombatState } from "@/types/combat";
@@ -75,7 +76,16 @@ export function CombatSetup({
             {/* CS Input */}
             <div className="flex items-center gap-2 flex-1">
               <Sword className="h-4 w-4 text-muted-foreground" />
-              <span className="text-sm font-medium min-w-[24px]">{t("combatSkillShort")}</span>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="text-sm font-medium min-w-[24px]">{t("combatSkillShort")}</span>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>{t("combatSkill")}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
               <NumberInput
                 value={state.enemy.cs}
                 onChange={(cs) => onUpdateState({ enemy: { ...state.enemy, cs } })}
@@ -86,7 +96,16 @@ export function CombatSetup({
             {/* EP Input */}
             <div className="flex items-center gap-2 flex-1">
               <Heart className="h-4 w-4 text-muted-foreground" />
-              <span className="text-sm font-medium min-w-[24px]">{t("enduranceShort")}</span>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="text-sm font-medium min-w-[24px]">{t("enduranceShort")}</span>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>{t("endurance")}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
               <NumberInput
                 value={state.enemy.maxEp}
                 onChange={(ep) => onUpdateState({ enemy: { ...state.enemy, ep, maxEp: ep } })}

@@ -1,0 +1,52 @@
+[
+  {
+    "id": "grand_weaponmastery",
+    "name": "Velmistrovství zbraní",
+    "description": "Dokonalé ovládnutí zbraní přináší výjimečnou přesnost, načasování a kontrolu v boji."
+  },
+  {
+    "id": "grand_alchemy",
+    "name": "Velká alchymie",
+    "description": "Mistrovské porozumění látkám, směsím a přeměnám využitelným při přežití i taktice."
+  },
+  {
+    "id": "grand_astrology",
+    "name": "Velká astrologie",
+    "description": "Vykládá nebeské vzorce, aby bylo možné předvídat nebezpečí a vést zásadní rozhodnutí."
+  },
+  {
+    "id": "grand_pathweaving",
+    "name": "Velké tkaní cest",
+    "description": "Upravuje tok pohybu a postavení v prostoru tak, aby bylo možné přelstít hrozby a ovlivnit střety."
+  },
+  {
+    "id": "grand_deliverance",
+    "name": "Velké vysvobození",
+    "description": "Využívá obnovující mistrovství k odstranění neduhů a zotavení po těžkém poškození."
+  },
+  {
+    "id": "grand_nexus",
+    "name": "Velký Nexus",
+    "description": "Dosahuje hlubšího naladění na psychické a magické proudy, aby čelil mocným silám."
+  },
+  {
+    "id": "grand_kaiscreen",
+    "name": "Velký Kai-štít",
+    "description": "Vytváří elitní mentální bariéru odolnou vůči pokročilým psychickým útokům a pronikání."
+  },
+  {
+    "id": "grand_kaisurge",
+    "name": "Velký Kai-nápor",
+    "description": "Uvolňuje zesílený psychický nápor, který dokáže zvrátit průběh těžkých střetů."
+  },
+  {
+    "id": "grand_huntmastery",
+    "name": "Velké mistrovství lovu",
+    "description": "Posouvá dovednosti v terénu na legendární úroveň v oblasti stopování, skrytí i pronásledování."
+  },
+  {
+    "id": "grand_curing",
+    "name": "Velké léčitelství",
+    "description": "Pokročilá léčebná disciplína schopná obnovit vitalitu i v krajních podmínkách."
+  }
+]

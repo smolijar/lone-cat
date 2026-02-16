@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { RpgIcon } from "@/components/ui/rpg-icon";
-import { Plus, Trash2, Bug } from "lucide-react";
+import { Plus, Trash2, Bug, Copy } from "lucide-react";
 
 interface CharacterListProps {
   characters: Character[];
@@ -12,6 +12,7 @@ interface CharacterListProps {
   onCreate: () => void;
   onCreateTest: () => void;
   onDelete: (id: string) => void;
+  onClone: (id: string) => void;
 }
 
 function getInitials(name: string): string {
@@ -23,7 +24,7 @@ function getInitials(name: string): string {
     .slice(0, 2);
 }
 
-export function CharacterList({ characters, onSelect, onCreate, onCreateTest, onDelete }: CharacterListProps) {
+export function CharacterList({ characters, onSelect, onCreate, onCreateTest, onDelete, onClone }: CharacterListProps) {
   const { t, bookName } = useI18n();
 
   return (
@@ -75,6 +76,18 @@ export function CharacterList({ characters, onSelect, onCreate, onCreateTest, on
                   <div>{t("combatSkillShort")} {char.attributes.cs.base}</div>
                   <div>{t("enduranceShort")} {char.attributes.ep.current}/{char.attributes.ep.base}</div>
                 </div>
+
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={e => {
+                    e.stopPropagation();
+                    onClone(char.id);
+                  }}
+                  className="text-muted-foreground shrink-0"
+                >
+                  <Copy className="w-4 h-4" />
+                </Button>
 
                 <Button
                   variant="ghost"

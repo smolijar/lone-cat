@@ -6,12 +6,13 @@ import { D10 } from "@/components/D10";
 import { Zap } from "lucide-react";
 import type { Character } from "@/char";
 import type { CombatState } from "@/types/combat";
-import { getCombatResult } from "@/data/combatTable";
+import { getCombatResult } from "@/systems/lone-wolf/combat-table";
 import { calculateCombatRatio } from "@/lib/combat-utils";
 import { EnemyStats } from "./EnemyStats";
 import { CombatHistory } from "./CombatHistory";
 import { CombatRatioOverrideDialog } from "./CombatRatioOverrideDialog";
 import { CombatModifiersCollapsible } from "./CombatModifiersCollapsible";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface CombatActiveProps {
   character: Character;
@@ -85,7 +86,18 @@ export function CombatActive({
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold">{character.name}</h3>
               <div className="text-sm text-muted-foreground">
-                {t("combatSkillShort")}: {ratioCalc.effectiveCS} ({ratioCalc.modifierCS > 0 ? "+" : ""}{ratioCalc.modifierCS})
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span>
+                        {t("combatSkillShort")}: {ratioCalc.effectiveCS} ({ratioCalc.modifierCS > 0 ? "+" : ""}{ratioCalc.modifierCS})
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>{t("combatSkill")}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
               </div>
             </div>
             <div className="flex items-center gap-3">

@@ -1,5 +1,6 @@
 import type { Character, Item } from "@/char";
-import { WeaponType, WearableType } from "@/char";
+import { WeaponType, WearableType } from "@/systems/lone-wolf";
+import { GameSystemId } from "@/systems";
 
 /**
  * Create a test character with various items for debugging purposes
@@ -157,20 +158,28 @@ export function createTestCharacter(): Partial<Character> {
 
   return {
     name: "Debug Hero",
+    system: GameSystemId.LoneWolf,
     attributes: {
       cs: { base: 15 },
       ep: { base: 25, current: 25 },
       rn: { base: 0 },
     },
-    book: { series: "lw", vol: 1 },
+    book: { id: "lw01", name: "Flight from the Dark", vol: 1 },
+    level: 0,
     pageRef: 1,
+    skills: [],
+    skillDetails: {},
     items,
     inventory: {
       weapons: weaponIds,
-      backpack: backpackIds,
       special: specialIds,
+      backpack: backpackIds,
     },
     equipped: {},
     equippedWeapon: null,
+    combatLog: [],
+    pinnedItems: [],
+    snapshots: [],
+    deathLog: [],
   };
 }

@@ -1,6 +1,6 @@
 import { test, expect, describe } from "bun:test";
 import type { Character } from "@/char";
-import { WeaponType, WearableType } from "@/char";
+import { WeaponType, WearableType } from "@/systems/lone-wolf";
 import {
   calculateAttributeModifier,
   getEquippedModifiers,

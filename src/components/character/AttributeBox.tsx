@@ -1,4 +1,5 @@
 import { RpgIcon } from "@/components/ui/rpg-icon";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 interface AttributeBoxProps {
@@ -10,6 +11,7 @@ interface AttributeBoxProps {
   colorBar?: { percentage: number };
   modifier?: number;
   layout?: "horizontal" | "vertical";
+  labelTooltip?: string;
 }
 
 function getHealthColor(percentage: number): string {
@@ -26,7 +28,8 @@ export function AttributeBox({
   onClick, 
   colorBar, 
   modifier,
-  layout = "horizontal" 
+  layout = "horizontal",
+  labelTooltip,
 }: AttributeBoxProps) {
   const displayValue = modifier ? value + modifier : value;
   
@@ -40,7 +43,20 @@ export function AttributeBox({
         )}
       >
         <RpgIcon icon={icon} className="ra-lg text-primary" />
-        <span className="text-xs font-medium tracking-wide uppercase text-muted-foreground">{label}</span>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="text-xs font-medium tracking-wide uppercase text-muted-foreground">
+                {label}
+              </span>
+            </TooltipTrigger>
+            {labelTooltip && (
+              <TooltipContent>
+                <p>{labelTooltip}</p>
+              </TooltipContent>
+            )}
+          </Tooltip>
+        </TooltipProvider>
         <span className="text-2xl font-black tabular-nums">
           {value}
           {maxValue !== undefined && <span className="text-muted-foreground text-sm">/{maxValue}</span>}
@@ -60,7 +76,18 @@ export function AttributeBox({
       <RpgIcon icon={icon} className="ra-lg text-primary shrink-0" />
       <div className="flex-1 min-w-0">
         <div className="flex items-baseline gap-1">
-          <span className="text-xs font-medium uppercase text-muted-foreground">{label}</span>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="text-xs font-medium uppercase text-muted-foreground">{label}</span>
+              </TooltipTrigger>
+              {labelTooltip && (
+                <TooltipContent>
+                  <p>{labelTooltip}</p>
+                </TooltipContent>
+              )}
+            </Tooltip>
+          </TooltipProvider>
           <span className="text-lg font-black tabular-nums ml-auto">
             {displayValue}
             {modifier !== undefined && modifier !== 0 && (

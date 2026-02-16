@@ -1,55 +1,35 @@
 import * as z from "zod";
+import { GameSystemId } from "./systems";
 
-export const StaticAttributeSchema = z.object({
+export const AttributeValueSchema = z.object({
   base: z.number(),
-});
-
-export const DynamicAttributeSchema = z.object({
-  base: z.number(),
-  current: z.number(),
-});
-
-export const AttributeSetSchema = z.object({
-  cs: StaticAttributeSchema,
-  ep: DynamicAttributeSchema,
-  rn: StaticAttributeSchema,
+  current: z.number().optional(),
 });
 
 export const BookSchema = z.object({
-  series: z.enum(["lw"]),
+  id: z.string(),
+  name: z.string(),
   vol: z.number().min(1),
 });
 
 export const ModifierSchema = z.object({
-  attribute: z.enum(["cs", "ep", "rn"]),
+  attribute: z.string(),
   value: z.number(),
   note: z.string().optional(),
 });
 
-export enum WeaponType {
-  Dagger = "Dagger",
-  Spear = "Spear",
-  Mace = "Mace",
-  ShortSword = "Short Sword",
-  Warhammer = "Warhammer",
-  Sword = "Sword",
-  Axe = "Axe",
-  Quarterstaff = "Quarterstaff",
-  Broadsword = "Broadsword",
-  Bow = "Bow",
-}
-
-export enum WearableType {
-  OffHand = "OffHand",
-  Head = "Head",
-  Chest = "Chest",
-  Arms = "Arms",
-  Back = "Back",
-}
-
 export const ChargesSchema = z.object({
   current: z.number(),
   max: z.number(),
+});
+
+export const SkillDetailSchema = z.object({
+  weaponType: z.string().optional(),
+  weaponTypes: z.array(z.string()).optional(),
+  healingCapEnabled: z.boolean().optional(),
+  healingCharges: ChargesSchema.optional(),
+  curingCapEnabled: z.boolean().optional(),
+  curingCharges: ChargesSchema.optional(),
 });
 
 export const ItemSchema = z.object({
@@ -71,8 +51,8 @@ export const ItemSchema = z.object({
     "tool",
     "misc",
   ]),
-  weaponType: z.nativeEnum(WeaponType).optional(),
-  wearableType: z.nativeEnum(WearableType).optional(),
+  weaponType: z.string().optional(),
+  wearableType: z.string().optional(),
   modifiers: z.array(ModifierSchema).optional(),
   specialItem: z.boolean().optional(),
   slots: z.number().optional(),
@@ -93,70 +73,66 @@ export const CompletedCombatSchema = z.object({
   consumedPotions: z.array(z.string()),
 });
 
-export const CharacterSchema = z.object({
-  id: z.string(),
-  name: z.string().min(1),
-  attributes: AttributeSetSchema,
+export const CharacterSnapshotStateSchema = z.object({
+  attributes: z.record(z.string(), AttributeValueSchema),
   book: BookSchema,
+  level: z.number().min(0).default(0),
   pageRef: z.number().min(1),
-  createdAt: z.number(),
+  skills: z.array(z.string()).default([]),
+  skillDetails: z.record(z.string(), SkillDetailSchema).default({}),
   items: z.array(ItemSchema).default([]),
-  inventory: z
-    .object({
-      backpack: z.array(z.string()).default([]),
-      special: z.array(z.string()).default([]),
-      weapons: z.array(z.string()).default([]),
-    })
-    .default({ backpack: [], special: [], weapons: [] }),
+  inventory: z.record(z.string(), z.array(z.string())).default({}),
   equipped: z.record(z.string(), z.string()).default({}),
   equippedWeapon: z.string().nullable().default(null),
   combatLog: z.array(CompletedCombatSchema).default([]),
+  specialCapacity: z.number().optional(),
+  pinnedItems: z.array(z.string()).default([]),
 });
 
-export type StaticAttribute = z.infer<typeof StaticAttributeSchema>;
-export type DynamicAttribute = z.infer<typeof DynamicAttributeSchema>;
-export type AttributeSet = z.infer<typeof AttributeSetSchema>;
+export const CharacterSnapshotSchema = z.object({
+  id: z.string(),
+  name: z.string().min(1),
+  createdAt: z.number(),
+  state: CharacterSnapshotStateSchema,
+});
+
+export const DeathLogEntrySchema = z.object({
+  id: z.string(),
+  timestamp: z.number(),
+  pageRef: z.number().min(1),
+  note: z.string().default(""),
+  type: z.enum(["combat", "other"]),
+});
+
+export const CharacterSchema = z.object({
+  id: z.string(),
+  name: z.string().min(1),
+  system: z.nativeEnum(GameSystemId),
+  attributes: z.record(z.string(), AttributeValueSchema),
+  book: BookSchema,
+  level: z.number().min(0).default(0),
+  pageRef: z.number().min(1),
+  createdAt: z.number(),
+  skills: z.array(z.string()).default([]),
+  skillDetails: z.record(z.string(), SkillDetailSchema).default({}),
+  items: z.array(ItemSchema).default([]),
+  inventory: z.record(z.string(), z.array(z.string())).default({}),
+  equipped: z.record(z.string(), z.string()).default({}),
+  equippedWeapon: z.string().nullable().default(null),
+  combatLog: z.array(CompletedCombatSchema).default([]),
+  specialCapacity: z.number().optional(),
+  pinnedItems: z.array(z.string()).default([]),
+  snapshots: z.array(CharacterSnapshotSchema).default([]),
+  deathLog: z.array(DeathLogEntrySchema).default([]),
+});
+
+export type AttributeValue = z.infer<typeof AttributeValueSchema>;
 export type Book = z.infer<typeof BookSchema>;
 export type Modifier = z.infer<typeof ModifierSchema>;
+export type SkillDetail = z.infer<typeof SkillDetailSchema>;
 export type Item = z.infer<typeof ItemSchema>;
 export type CompletedCombat = z.infer<typeof CompletedCombatSchema>;
+export type CharacterSnapshot = z.infer<typeof CharacterSnapshotSchema>;
+export type CharacterSnapshotState = z.infer<typeof CharacterSnapshotStateSchema>;
+export type DeathLogEntry = z.infer<typeof DeathLogEntrySchema>;
 export type Character = z.infer<typeof CharacterSchema>;
-
-export const SERIES_NAMES: Record<Book["series"], string> = {
-  lw: "Lone Wolf",
-};
-
-export const createAttributeSet = (
-  params:
-    | { rolls: { cs: number; ep: number } }
-    | { values: { cs: number; ep: number } },
-): AttributeSet => {
-  const cs = "values" in params ? params.values.cs : 10 + params.rolls.cs;
-  const ep = "values" in params ? params.values.ep : 20 + params.rolls.ep;
-
-  return {
-    cs: { base: cs },
-    ep: { base: ep, current: ep },
-    rn: { base: 0 },
-  };
-};
-
-export const createCharacter = (
-  name: string,
-  book: Book,
-  params:
-    | { rolls: { cs: number; ep: number } }
-    | { values: { cs: number; ep: number } },
-): Character => ({
-  id: crypto.randomUUID(),
-  name,
-  book,
-  pageRef: 1,
-  attributes: createAttributeSet(params),
-  createdAt: Date.now(),
-  items: [],
-  inventory: { backpack: [], special: [], weapons: [] },
-  equipped: {},
-  equippedWeapon: null,
-  combatLog: [],
-});

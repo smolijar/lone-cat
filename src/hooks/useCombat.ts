@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo } from "react";
 import type { Character, CompletedCombat } from "@/char";
 import type { CombatState, CombatModifier, CombatRound, ConsumedPotion } from "@/types/combat";
-import { getCombatResult } from "@/data/combatTable";
+import { getCombatResult } from "@/systems/lone-wolf/combat-table";
 import {
   calculateCombatRatio,
   getInitialCombatModifiers,

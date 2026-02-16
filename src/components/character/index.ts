@@ -9,4 +9,5 @@ export { CharacterEditDialog } from "./CharacterEditDialog";
 export { CharacterForm } from "./CharacterForm";
 export { CharacterList } from "./CharacterList";
 export { CharacterSheet } from "./CharacterSheet";
+export { CharacterSettings } from "./CharacterSettings";
 export { EnduranceBar } from "./EnduranceBar";

@@ -1,0 +1,52 @@
+[
+  {
+    "id": "huntmastery",
+    "name": "Mistrovský lov",
+    "description": "Pokročilé ovládnutí přežití v divočině, které umožňuje lepší stopování, shánění potravy a pohyb v nebezpečném terénu."
+  },
+  {
+    "id": "pathsmanship",
+    "name": "Mistrovství cest",
+    "description": "Zdokonalená orientace v krajině pomáhá volit bezpečnější cesty a vyhýbat se přírodním i skrytým hrozbám."
+  },
+  {
+    "id": "curing",
+    "name": "Léčitelství",
+    "description": "Pokročilé znalosti léčení pomáhají zotavit se ze zranění, odolávat nemocem a stabilizovat tělo po vypětí."
+  },
+  {
+    "id": "invisibility",
+    "name": "Neviditelnost",
+    "description": "Umožňuje Magnakai zůstat nepozorován díky souhře mysli a pohybu, zejména pokud není přímo sledován."
+  },
+  {
+    "id": "psiscreen",
+    "name": "Psi-štít",
+    "description": "Posiluje mentální obranu proti psychickým útokům a nepřátelskému ovlivnění."
+  },
+  {
+    "id": "nexus",
+    "name": "Nexus",
+    "description": "Rozvíjí citlivost na psychická a magická ohniska, což je užitečné při střetu s nepřirozenými silami."
+  },
+  {
+    "id": "psisurge",
+    "name": "Psi-nápor",
+    "description": "Směřuje soustředěnou psychickou energii k posílení bojového výkonu v klíčových okamžicích."
+  },
+  {
+    "id": "divination",
+    "name": "Jasnovidectví",
+    "description": "Prohlubuje předtuchy a vnímání skrytých souvislostí, takže Magnakai snáze odhalí nebezpečí i pravou podstatu osob a věcí."
+  },
+  {
+    "id": "animal_control",
+    "name": "Ovládání zvířat",
+    "description": "Prohlubuje schopnost řídit chování zvířat a působit na širší okruh tvorů."
+  },
+  {
+    "id": "weaponmastery",
+    "name": "Mistrovství zbraní",
+    "description": "Rozšiřuje kaiovský výcvik na všechny skupiny zbraní, čímž zvyšuje všestrannost a účinnost v boji."
+  }
+]

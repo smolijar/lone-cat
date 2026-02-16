@@ -1,0 +1,52 @@
+[
+  {
+    "id": "grand_weaponmastery",
+    "name": "Grand Weaponmastery",
+    "description": "Perfected command of arms that grants exceptional precision, timing, and control in battle."
+  },
+  {
+    "id": "grand_alchemy",
+    "name": "Grand Alchemy",
+    "description": "Master-level understanding of substances, mixtures, and transformations used in survival and strategy."
+  },
+  {
+    "id": "grand_astrology",
+    "name": "Grand Astrology",
+    "description": "Interprets celestial patterns to anticipate danger and guide major decisions."
+  },
+  {
+    "id": "grand_pathweaving",
+    "name": "Grand Pathweaving",
+    "description": "Manipulates the flow of movement and positioning to outmaneuver threats and shape encounters."
+  },
+  {
+    "id": "grand_deliverance",
+    "name": "Grand Deliverance",
+    "description": "Harnesses restorative mastery to purge afflictions and recover from severe harm."
+  },
+  {
+    "id": "grand_nexus",
+    "name": "Grand Nexus",
+    "description": "Reaches deeper attunement with psychic and magical currents to counter powerful forces."
+  },
+  {
+    "id": "grand_kaiscreen",
+    "name": "Grand Kai-screen",
+    "description": "Forms an elite mental barrier that resists advanced psychic attacks and intrusion."
+  },
+  {
+    "id": "grand_kaisurge",
+    "name": "Grand Kai-surge",
+    "description": "Unleashes a heightened psychic surge to turn the tide of difficult confrontations."
+  },
+  {
+    "id": "grand_huntmastery",
+    "name": "Grand Huntmastery",
+    "description": "Elevates fieldcraft to a legendary level across tracking, concealment, and pursuit."
+  },
+  {
+    "id": "grand_curing",
+    "name": "Grand Curing",
+    "description": "Advanced curative discipline capable of restoring vitality under extreme conditions."
+  }
+]

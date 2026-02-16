@@ -8,30 +8,38 @@ import {
   calculateEpPercentage,
   type ItemModifier,
 } from "@/lib/character-utils";
+import { getActiveLoreCircles, getLoreCircleBonuses } from "@/systems/lone-wolf/lore-circles";
+
+const LORE_CIRCLE_MODIFIER_NAME: Record<string, string> = {
+  fire: "Circle of Fire",
+  light: "Circle of Light",
+  solaris: "Circle of Solaris",
+  spirit: "Circle of the Spirit",
+};
 
 /**
  * Hook to calculate and provide all character modifier information
  */
 export function useCharacterModifiers(character: Character) {
-  const csModifier = useMemo(
-    () => calculateAttributeModifier(character, "cs"),
-    [character.equippedWeapon, character.equipped, character.items]
-  );
+  const loreBonuses = useMemo(() => getLoreCircleBonuses(character), [character.book.vol, character.skills]);
+  const activeLoreCircles = useMemo(() => getActiveLoreCircles(character), [character.book.vol, character.skills]);
+  const weaponmasteryBonus = character.skills.includes("weaponmastery") ? 3 : 0;
 
-  const epModifier = useMemo(
-    () => calculateAttributeModifier(character, "ep"),
-    [character.equippedWeapon, character.equipped, character.items]
-  );
+  const csModifier = useMemo(() => {
+    return calculateAttributeModifier(character, "cs") + loreBonuses.cs + weaponmasteryBonus;
+  }, [character.equippedWeapon, character.equipped, character.items, loreBonuses.cs, weaponmasteryBonus]);
 
-  const effectiveCS = useMemo(
-    () => calculateEffectiveCs(character),
-    [character.attributes.cs.base, csModifier]
-  );
+  const epModifier = useMemo(() => {
+    return calculateAttributeModifier(character, "ep") + loreBonuses.ep;
+  }, [character.equippedWeapon, character.equipped, character.items, loreBonuses.ep]);
 
-  const effectiveMaxEP = useMemo(
-    () => calculateEffectiveMaxEp(character),
-    [character.attributes.ep.base, epModifier]
-  );
+  const effectiveCS = useMemo(() => {
+    return calculateEffectiveCs(character) + loreBonuses.cs + weaponmasteryBonus;
+  }, [character.attributes.cs.base, csModifier, loreBonuses.cs, weaponmasteryBonus]);
+
+  const effectiveMaxEP = useMemo(() => {
+    return calculateEffectiveMaxEp(character) + loreBonuses.ep;
+  }, [character.attributes.ep.base, epModifier, loreBonuses.ep]);
 
   const epPercentage = useMemo(
     () => calculateEpPercentage(character),
@@ -40,9 +48,23 @@ export function useCharacterModifiers(character: Character) {
 
   const getModifiersFor = useMemo(
     () => (attribute: "cs" | "ep" | "rn"): ItemModifier[] => {
-      return getEquippedModifiers(character, attribute);
+      const modifiers = getEquippedModifiers(character, attribute);
+      if (attribute === "cs") {
+        activeLoreCircles
+          .filter(circle => circle.csBonus > 0)
+          .forEach(circle => modifiers.push({ itemName: LORE_CIRCLE_MODIFIER_NAME[circle.id] ?? circle.id, value: circle.csBonus }));
+      }
+      if (attribute === "cs" && weaponmasteryBonus > 0) {
+        modifiers.push({ itemName: "Weaponmastery", value: weaponmasteryBonus });
+      }
+      if (attribute === "ep") {
+        activeLoreCircles
+          .filter(circle => circle.epBonus > 0)
+          .forEach(circle => modifiers.push({ itemName: LORE_CIRCLE_MODIFIER_NAME[circle.id] ?? circle.id, value: circle.epBonus }));
+      }
+      return modifiers;
     },
-    [character.equippedWeapon, character.equipped, character.items]
+    [character.equippedWeapon, character.equipped, character.items, activeLoreCircles, weaponmasteryBonus]
   );
 
   return {
@@ -52,5 +74,7 @@ export function useCharacterModifiers(character: Character) {
     effectiveMaxEP,
     epPercentage,
     getModifiersFor,
+    activeLoreCircles,
+    loreBonuses,
   };
 }

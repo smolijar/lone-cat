@@ -2,5 +2,8 @@ export { useCharacterStorage } from "./useCharacterStorage";
 export { useRouter } from "./useRouter";
 export { useCharacterModifiers } from "./useCharacterModifiers";
 export { useItemManagement } from "./useItemManagement";
+export { useItemCatalogue } from "./useItemCatalogue";
+export { useUndoableAction } from "./useUndoableAction";
+export { useRecentItems } from "./useRecentItems";
 export { useCombat } from "./useCombat";
 export { useCreateCharacterForm } from "./useCreateCharacterForm";
