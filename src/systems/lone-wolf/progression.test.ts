@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { getDisciplineLimit, getMaxLevelForBook } from "./progression";
+import { getDisciplineLimit, getLevelName, getMaxLevelForBook } from "./progression";
 
 describe("Lone Wolf progression helpers", () => {
   test("caps level by current book", () => {
@@ -23,5 +23,11 @@ describe("Lone Wolf progression helpers", () => {
   test("applies Grand Master discipline progression", () => {
     expect(getDisciplineLimit(13, 12, 30)).toBe(24);
     expect(getDisciplineLimit(20, 19, 30)).toBe(30);
+  });
+
+  test("uses official Czech Magnakai rank names", () => {
+    expect(getLevelName(6, 5, "cs")).toBe("Vyšší mistr Kai");
+    expect(getLevelName(8, 7, "cs")).toBe("Patron Kai");
+    expect(getLevelName(12, 11, "cs")).toBe("Arcimistr Kai");
   });
 });

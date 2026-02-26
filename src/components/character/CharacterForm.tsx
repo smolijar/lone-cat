@@ -38,6 +38,7 @@ interface CharacterFormProps {
   availableSkills: SkillDefinition[];
   disciplineLimit: number;
   selectedSkillIds: string[];
+  lockedSkillIds: string[];
   skillDetails: Record<string, SkillDetail>;
   onAddSkill: (skillId: string) => void;
   onRemoveSkill: (skillId: string) => void;
@@ -72,6 +73,7 @@ export function CharacterForm({
   availableSkills,
   disciplineLimit,
   selectedSkillIds,
+  lockedSkillIds,
   skillDetails,
   onAddSkill,
   onRemoveSkill,
@@ -111,12 +113,12 @@ export function CharacterForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label>Game System</Label>
+              <Label>{t("gameSystem")}</Label>
               <SystemSelector value={systemId} onChange={onSystemIdChange} />
             </div>
 
             <Button className="w-full gap-2" disabled={!step1Valid} onClick={onNext}>
-              Next
+              {t("next")}
               <RpgIcon icon="ra-arrow-right" />
             </Button>
           </>
@@ -169,7 +171,7 @@ export function CharacterForm({
                     className="gap-1.5 text-xs"
                   >
                     <span>🐣</span>
-                    {t("chickenMode")} {chickenMode && "(ON)"}
+                    {t("chickenMode")} {chickenMode && `(${t("chickenModeOn")})`}
                   </Button>
                 </div>
               </TabsContent>
@@ -199,6 +201,7 @@ export function CharacterForm({
             <DisciplinesEditor
               availableSkills={availableSkills}
               selectedSkillIds={selectedSkillIds}
+              lockedSkillIds={lockedSkillIds}
               disciplineLimit={disciplineLimit}
               onAddSkill={onAddSkill}
               onRemoveSkill={onRemoveSkill}
@@ -208,7 +211,7 @@ export function CharacterForm({
             <div className="flex gap-2">
               <Button variant="outline" onClick={onBack} className="gap-2">
                 <RpgIcon icon="ra-arrow-left" />
-                Back
+                {t("back")}
               </Button>
               <Button className="flex-1 gap-2" disabled={!step2Valid} onClick={onCreate}>
                 <RpgIcon icon="ra-aware" />

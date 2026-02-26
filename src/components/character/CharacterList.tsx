@@ -34,7 +34,7 @@ export function CharacterList({ characters, onSelect, onCreate, onCreateTest, on
         <div className="flex gap-2">
           <Button onClick={onCreateTest} size="sm" variant="outline" className="gap-2">
             <Bug className="w-4 h-4" />
-            Add Testing Character
+            {t("addTestingCharacter")}
           </Button>
           <Button onClick={onCreate} size="sm" className="gap-2">
             <Plus className="w-4 h-4" />

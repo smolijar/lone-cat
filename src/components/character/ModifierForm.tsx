@@ -60,7 +60,7 @@ export function ModifierForm({ modifiers, onChange }: ModifierFormProps) {
                   <SelectContent>
                     <SelectItem value="cs">{t("combatSkillShort")}</SelectItem>
                     <SelectItem value="ep">{t("enduranceShort")}</SelectItem>
-                    <SelectItem value="rn">RN</SelectItem>
+                    <SelectItem value="rn">{t("randomNumberShort")}</SelectItem>
                   </SelectContent>
                 </Select>
                 <Input
@@ -84,7 +84,7 @@ export function ModifierForm({ modifiers, onChange }: ModifierFormProps) {
                 value={mod.note || ""}
                 onChange={e => handleUpdate(index, "note", e.target.value)}
                 className="h-8 text-sm"
-                placeholder={t("note") + " (optional)"}
+                placeholder={`${t("note")} (${t("optional")})`}
               />
             </div>
           ))}

@@ -1,10 +1,12 @@
 import type { CombatEnemy } from "@/types/combat";
+import { useI18n } from "@/i18n";
 
 interface EnemyStatsProps {
   enemy: CombatEnemy;
 }
 
 export function EnemyStats({ enemy }: EnemyStatsProps) {
+  const { t } = useI18n();
   const percentage = (enemy.ep / enemy.maxEp) * 100;
 
   return (
@@ -12,7 +14,7 @@ export function EnemyStats({ enemy }: EnemyStatsProps) {
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold">{enemy.name}</h3>
         <div className="text-sm text-muted-foreground">
-          CS: {enemy.cs}
+          {t("combatSkillShort")}: {enemy.cs}
         </div>
       </div>
       <div className="flex items-center gap-3">

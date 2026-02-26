@@ -31,6 +31,14 @@ export function useItemManagement({
   const [editingItem, setEditingItem] = useState<Item | null>(null);
   const [addingItemList, setAddingItemList] = useState<"weapons" | "backpack" | "special" | null>(null);
 
+  const getInventoryLoad = useCallback((listType: "weapons" | "backpack" | "special") => {
+    const itemIds = character.inventory[listType] || [];
+    return itemIds.reduce((total, id) => {
+      const item = character.items.find(entry => entry.id === id);
+      return total + (item?.slots ?? 1);
+    }, 0);
+  }, [character.inventory, character.items]);
+
   const addItem = useCallback((listType: "weapons" | "backpack" | "special") => {
     setAddingItemList(listType);
     setEditingItem(null);
@@ -52,8 +60,8 @@ export function useItemManagement({
       onUpdate({ items: updatedItems });
     } else if (addingItemList) {
       const capacity = getCapacity?.(addingItemList) ?? null;
-      const currentCount = (character.inventory[addingItemList] || []).length;
-      if (capacity !== null && currentCount >= capacity) {
+      const currentLoad = getInventoryLoad(addingItemList);
+      if (capacity !== null && currentLoad + (itemData.slots ?? 1) > capacity) {
         return;
       }
 
@@ -72,12 +80,12 @@ export function useItemManagement({
     }
     setEditingItem(null);
     setAddingItemList(null);
-  }, [editingItem, addingItemList, character, onUpdate, getCapacity, onCatalogueAdd, onRecentItem, onItemAdded]);
+  }, [editingItem, addingItemList, character, onUpdate, getCapacity, onCatalogueAdd, onRecentItem, onItemAdded, getInventoryLoad]);
 
   const addItemFromTemplate = useCallback((listType: "weapons" | "backpack" | "special", itemData: Omit<Item, "id">) => {
     const capacity = getCapacity?.(listType) ?? null;
-    const currentCount = (character.inventory[listType] || []).length;
-    if (capacity !== null && currentCount >= capacity) return;
+    const currentLoad = getInventoryLoad(listType);
+    if (capacity !== null && currentLoad + (itemData.slots ?? 1) > capacity) return;
 
     onCatalogueAdd?.(itemData);
     onRecentItem?.(itemData);
@@ -91,7 +99,7 @@ export function useItemManagement({
     };
     onUpdate({ items: updatedItems, inventory: updatedInventory });
     onItemAdded?.(newItem.id);
-  }, [character, getCapacity, onCatalogueAdd, onRecentItem, onUpdate, onItemAdded]);
+  }, [character, getCapacity, onCatalogueAdd, onRecentItem, onUpdate, onItemAdded, getInventoryLoad]);
 
   const deleteItem = useCallback((itemId: string) => {
     // Remove from inventory and items array
@@ -214,7 +222,7 @@ export function useItemManagement({
 
   const useItem = useCallback((itemId: string) => {
     const item = character.items.find(i => i.id === itemId);
-    if (!item || !item.modifiers) return;
+    if (!item) return;
 
     const { id: _id, ...catalogueItem } = item;
     onCatalogueAdd?.(catalogueItem);
@@ -223,7 +231,7 @@ export function useItemManagement({
     // Apply modifiers one-time
     let newAttributes = { ...character.attributes };
 
-    item.modifiers.forEach(mod => {
+    (item.modifiers ?? []).forEach(mod => {
       if (mod.attribute === "ep") {
         // Increase current EP, capped at effective max (base + equipment modifiers)
         const maxEp = calculateEffectiveMaxEp(character) + getLoreCircleBonuses(character).ep;
@@ -275,8 +283,8 @@ export function useItemManagement({
     if (!listType) return;
 
     const capacity = getCapacity?.(listType) ?? null;
-    const currentCount = (character.inventory[listType] || []).length;
-    if (capacity !== null && currentCount >= capacity) return;
+    const currentLoad = getInventoryLoad(listType);
+    if (capacity !== null && currentLoad + (item.slots ?? 1) > capacity) return;
 
     const { id: _id, ...catalogueItem } = item;
     onCatalogueAdd?.(catalogueItem);
@@ -303,7 +311,7 @@ export function useItemManagement({
 
     apply();
     onItemAdded?.(newItem.id);
-  }, [character, getCapacity, onCatalogueAdd, onUndoableAction, onUpdate, undoMessages, onRecentItem, onItemAdded]);
+  }, [character, getCapacity, onCatalogueAdd, onUndoableAction, onUpdate, undoMessages, onRecentItem, onItemAdded, getInventoryLoad]);
 
   const reorderItems = useCallback((listType: "weapons" | "backpack" | "special", itemIds: string[]) => {
     onUpdate({

@@ -11,6 +11,7 @@ import { useI18n } from "@/i18n";
 interface DisciplinesEditorProps {
   availableSkills: SkillDefinition[];
   selectedSkillIds: string[];
+  lockedSkillIds?: string[];
   disciplineLimit: number;
   onAddSkill: (skillId: string) => void;
   onRemoveSkill: (skillId: string) => void;
@@ -35,26 +36,36 @@ const MAGNAKAI_IDS = new Set([
 ]);
 
 const SKILL_ICONS: Record<string, string> = {
-  camouflage: "ra-ninja-heroic-stance",
-  hunting: "ra-crosshair",
-  sixth_sense: "ra-all-seeing-eye",
+  camouflage: "ra-hood",
+  hunting: "ra-archery-target",
+  sixth_sense: "ra-eyeball",
   tracking: "ra-footprint",
-  healing: "ra-healing",
+  healing: "ra-health-increase",
   weaponskill: "ra-broadsword",
   mindshield: "ra-shield",
   mindblast: "ra-burning-eye",
   animal_kinship: "ra-wolf-head",
-  mind_over_matter: "ra-telepathy",
+  mind_over_matter: "ra-brain-freeze",
   huntmastery: "ra-target-arrows",
-  pathsmanship: "ra-treasure-map",
+  pathsmanship: "ra-trail",
   curing: "ra-hospital-cross",
-  invisibility: "ra-cloak-dagger",
+  invisibility: "ra-cloak-and-dagger",
   psiscreen: "ra-aura",
-  nexus: "ra-orbit",
-  psisurge: "ra-lightning-frequency",
+  nexus: "ra-cycle",
+  psisurge: "ra-lightning-trio",
   divination: "ra-crystal-ball",
-  animal_control: "ra-griffin-symbol",
+  animal_control: "ra-pawprint",
   weaponmastery: "ra-crossed-swords",
+  grand_weaponmastery: "ra-crossed-swords",
+  grand_alchemy: "ra-potion",
+  grand_astrology: "ra-moon-sun",
+  grand_pathweaving: "ra-compass",
+  grand_deliverance: "ra-radial-balance",
+  grand_nexus: "ra-circle-of-circles",
+  grand_kaiscreen: "ra-aura",
+  grand_kaisurge: "ra-focused-lightning",
+  grand_huntmastery: "ra-target-arrows",
+  grand_curing: "ra-hospital-cross",
 };
 
 function getSkillTier(skillId: string): DisciplineTier {
@@ -66,6 +77,7 @@ function getSkillTier(skillId: string): DisciplineTier {
 export function DisciplinesEditor({
   availableSkills,
   selectedSkillIds,
+  lockedSkillIds = [],
   disciplineLimit,
   onAddSkill,
   onRemoveSkill,
@@ -75,6 +87,7 @@ export function DisciplinesEditor({
 }: DisciplinesEditorProps) {
   const { t } = useI18n();
   const [query, setQuery] = useState("");
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [collapsed, setCollapsed] = useState<Record<DisciplineTier, boolean>>({
     kai: false,
     magnakai: false,
@@ -82,6 +95,7 @@ export function DisciplinesEditor({
   });
 
   const selectedSet = useMemo(() => new Set(selectedSkillIds), [selectedSkillIds]);
+  const lockedSet = useMemo(() => new Set(lockedSkillIds), [lockedSkillIds]);
 
   const selectedSkills = useMemo(
     () => selectedSkillIds.map(id => availableSkills.find(skill => skill.id === id)).filter(Boolean) as SkillDefinition[],
@@ -124,7 +138,7 @@ export function DisciplinesEditor({
     return all.filter(tier => unlockedTiers.has(tier));
   }, [unlockedTiers]);
 
-  const unlockedCount = visibleTierOrder.length;
+  const newestTier = visibleTierOrder[visibleTierOrder.length - 1] ?? null;
 
   useEffect(() => {
     setCollapsed(prev => {
@@ -140,9 +154,12 @@ export function DisciplinesEditor({
       }
       return next;
     });
-  }, [unlockedCount]);
+  }, [visibleTierOrder]);
 
-  const canAddMore = selectedSkillIds.length < disciplineLimit;
+  const selectedManualCount = selectedSkillIds.filter(skillId => !lockedSet.has(skillId)).length;
+  const maxManualCount = Math.max(0, disciplineLimit - lockedSkillIds.length);
+  const canAddMore = selectedManualCount < maxManualCount;
+  const suggestions = query.trim() === "" ? addableSkills : filtered;
 
   const handleAdd = (skillId: string) => {
     if (!canAddMore) return;
@@ -151,6 +168,7 @@ export function DisciplinesEditor({
   };
 
   const toggleTier = (tier: DisciplineTier) => {
+    if (tier === newestTier) return;
     setCollapsed(prev => ({ ...prev, [tier]: !prev[tier] }));
   };
 
@@ -165,7 +183,7 @@ export function DisciplinesEditor({
       <div className="flex items-center justify-between">
         <Label className="text-sm">{t("disciplines")}</Label>
         <span className="text-xs text-muted-foreground">
-          {selectedSkillIds.length}/{disciplineLimit}
+          {selectedManualCount}/{maxManualCount}
         </span>
       </div>
 
@@ -197,16 +215,18 @@ export function DisciplinesEditor({
                             className="flex min-w-0 flex-1 items-center gap-2 text-left"
                             onClick={() => onEditSkill?.(skill.id)}
                           >
-                            <RpgIcon icon={SKILL_ICONS[skill.id] ?? "ra-book-cover"} className="text-muted-foreground" />
+                            <RpgIcon icon={SKILL_ICONS[skill.id] ?? "ra-book"} className="text-muted-foreground" />
                             <div className="min-w-0 flex-1">
                               <div className="truncate text-sm font-medium">{skill.name}</div>
                               {indicator && <div className="truncate text-xs text-muted-foreground">{indicator}</div>}
                             </div>
                           </button>
                           {action}
-                          <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => onRemoveSkill(skill.id)}>
-                            <X className="w-4 h-4" />
-                          </Button>
+                          {!lockedSet.has(skill.id) && (
+                            <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => onRemoveSkill(skill.id)}>
+                              <X className="w-4 h-4" />
+                            </Button>
+                          )}
                         </div>
                       </div>
                     );
@@ -225,20 +245,24 @@ export function DisciplinesEditor({
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onFocus={() => setIsSearchFocused(true)}
+            onBlur={() => {
+              window.setTimeout(() => setIsSearchFocused(false), 120);
+            }}
             placeholder={t("addDiscipline")}
             disabled={!canAddMore || addableSkills.length === 0}
           />
 
-          {canAddMore && query.trim() !== "" && filtered.length > 0 && (
-            <div className="max-h-40 overflow-y-auto space-y-1">
-              {filtered.slice(0, 8).map(skill => (
+          {canAddMore && isSearchFocused && suggestions.length > 0 && (
+            <div className="max-h-40 overflow-y-auto space-y-1" onMouseDown={(e) => e.preventDefault()}>
+              {suggestions.map(skill => (
                 <button
                   type="button"
                   key={skill.id}
                   className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-secondary"
                   onClick={() => handleAdd(skill.id)}
                 >
-                  <RpgIcon icon={SKILL_ICONS[skill.id] ?? "ra-book-cover"} className="text-muted-foreground" />
+                  <RpgIcon icon={SKILL_ICONS[skill.id] ?? "ra-book"} className="text-muted-foreground" />
                   <span className="truncate">{skill.name}</span>
                 </button>
               ))}

@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { useEffect, useMemo, useState } from "react";
 import { BookSelect } from "./BookSelect";
 import { GameSystemId, getSystem } from "@/systems";
-import { getMaxLevelForBook } from "@/systems/lone-wolf/progression";
+import { getLevelName, getMaxLevelForBook } from "@/systems/lone-wolf/progression";
 
 interface CharacterEditDialogProps {
   open: boolean;
@@ -42,6 +42,7 @@ export function CharacterEditDialog({
   const books = useMemo(() => getSystem(systemId).getBooks(locale), [systemId, locale]);
   const selectedBook = useMemo(() => books.find(book => book.id === newBookId), [books, newBookId]);
   const maxLevel = getMaxLevelForBook(selectedBook?.vol ?? 1);
+  const levelName = getLevelName(selectedBook?.vol ?? 1, newLevel, locale);
 
   useEffect(() => {
     if (open) {
@@ -87,7 +88,7 @@ export function CharacterEditDialog({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label>{t("playerLevel")}</Label>
-              <span className="text-xs text-muted-foreground">{t("maxLevel")}: {maxLevel}</span>
+              <span className="text-xs text-muted-foreground">{levelName} · {t("maxLevel")}: {maxLevel}</span>
             </div>
             <NumberInput value={newLevel} min={0} max={maxLevel} onChange={setNewLevel} />
           </div>

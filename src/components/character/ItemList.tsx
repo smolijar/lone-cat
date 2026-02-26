@@ -1,10 +1,10 @@
 import type { Character } from "@/char";
 import { useI18n } from "@/i18n";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { RpgIcon } from "@/components/ui/rpg-icon";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { FileText, GripVertical, Pencil, Pin, PinOff, Plus } from "lucide-react";
+import { FileText, GripVertical, Plus } from "lucide-react";
 import {
   DndContext,
   closestCenter,
@@ -21,7 +21,7 @@ import type { CSSProperties, HTMLAttributes } from "react";
 type Item = Character["items"][number];
 
 interface ItemListProps {
-  title: string;
+  compartment: "weapons" | "backpack" | "special";
   items: Item[];
   equipped?: string | null;
   equippedSlots?: Record<string, string>;
@@ -34,12 +34,15 @@ interface ItemListProps {
   onEquipItem?: (itemId: string) => void;
   onUnequipItem?: (itemId: string) => void;
   onUseItem?: (itemId: string) => void;
-  onDeleteItem?: (itemId: string) => void;
   onReorder?: (itemIds: string[]) => void;
-  pinnedItems?: string[];
-  onTogglePin?: (itemId: string) => void;
   scrollToItemId?: string | null;
 }
+
+const COMPARTMENT_ICONS: Record<ItemListProps["compartment"], string> = {
+  weapons: "ra-sword",
+  backpack: "ra-knapsack",
+  special: "ra-trophy",
+};
 
 const ITEM_TYPE_ICONS: Record<string, string> = {
   food: "ra-apple-core",
@@ -80,9 +83,6 @@ interface ItemRowProps {
   onEquipItem?: (itemId: string) => void;
   onUnequipItem?: (itemId: string) => void;
   onUseItem?: (itemId: string) => void;
-  onDeleteItem?: (itemId: string) => void;
-  onTogglePin?: (itemId: string) => void;
-  pinned?: boolean;
   dragAttributes?: HTMLAttributes<HTMLDivElement>;
   dragListeners?: Record<string, unknown>;
   containerRef?: (node: HTMLDivElement | null) => void;
@@ -96,9 +96,6 @@ function ItemRow({
   onEquipItem,
   onUnequipItem,
   onUseItem,
-  onDeleteItem,
-  onTogglePin,
-  pinned,
   dragAttributes,
   dragListeners,
   containerRef,
@@ -133,14 +130,6 @@ function ItemRow({
         </div>
       </button>
       <div className="flex items-center gap-1">
-        {onTogglePin && (
-          <Button size="icon-sm" variant="ghost" onClick={() => onTogglePin(item.id)}>
-            {pinned ? <PinOff className="h-3 w-3" /> : <Pin className="h-3 w-3" />}
-          </Button>
-        )}
-        <Button size="icon-sm" variant="ghost" onClick={() => onEditItem(item)}>
-          <Pencil className="h-3 w-3" />
-        </Button>
         {isItemEquippable(item) && onEquipItem && onUnequipItem && (
           <Button
             size="sm"
@@ -150,14 +139,9 @@ function ItemRow({
             {itemEquipped ? t("equipped") : t("use")}
           </Button>
         )}
-        {isItemConsumable(item) && item.modifiers?.some(m => m.attribute === "ep") && onUseItem && (
+        {isItemConsumable(item) && onUseItem && (
           <Button size="sm" className="h-7 px-2" variant="outline" onClick={() => onUseItem(item.id)}>
-            {t("use")}
-          </Button>
-        )}
-        {onDeleteItem && (
-          <Button size="sm" className="h-7 px-2" variant="ghost" onClick={() => onDeleteItem(item.id)}>
-            {t("delete")}
+            {item.type === "food" ? t("eat") : t("use")}
           </Button>
         )}
       </div>
@@ -181,7 +165,7 @@ function SortableItem(props: ItemRowProps & { dragId: string }) {
 }
 
 export function ItemList({
-  title,
+  compartment,
   items,
   equipped,
   equippedSlots,
@@ -192,23 +176,13 @@ export function ItemList({
   onEquipItem,
   onUnequipItem,
   onUseItem,
-  onDeleteItem,
   onReorder,
-  pinnedItems = [],
-  onTogglePin,
   scrollToItemId,
 }: ItemListProps) {
-  const { t } = useI18n();
-  const isFull = capacity !== null && items.length >= capacity;
+  const usedSlots = items.reduce((sum, item) => sum + (item.slots ?? 1), 0);
+  const isFull = capacity !== null && usedSlots >= capacity;
 
-  const sortedItems = [...items].sort((a, b) => {
-    const pinnedSet = new Set(pinnedItems);
-    const aPinned = pinnedSet.has(a.id);
-    const bPinned = pinnedSet.has(b.id);
-    if (aPinned && !bPinned) return -1;
-    if (!aPinned && bPinned) return 1;
-    return 0;
-  });
+  const sortedItems = [...items];
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -225,16 +199,21 @@ export function ItemList({
   };
 
   return (
-    <Card>
-      <CardHeader className="space-y-1 pb-1 pt-3">
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-sm font-semibold">
-            {title}
-            {capacity !== null && <span className="ml-2 text-xs text-muted-foreground">{items.length}/{capacity}</span>}
-          </CardTitle>
+    <Card className="relative overflow-hidden">
+      <RpgIcon
+        icon={COMPARTMENT_ICONS[compartment]}
+        className="pointer-events-none absolute right-2 top-1 text-[56px] opacity-10"
+      />
+      <CardHeader className="pb-0 pt-2">
+        <div className="flex justify-end">
+          {capacity !== null && (
+            <span className="rounded-full border bg-background/90 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+              {usedSlots}/{capacity}
+            </span>
+          )}
         </div>
       </CardHeader>
-      <CardContent className="space-y-1.5 pt-1 pb-2">
+      <CardContent className="space-y-1 pt-1 pb-1.5">
 
         <TooltipProvider>
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -250,9 +229,6 @@ export function ItemList({
                       onEquipItem={onEquipItem}
                       onUnequipItem={onUnequipItem}
                       onUseItem={onUseItem}
-                      onDeleteItem={onDeleteItem}
-                      onTogglePin={onTogglePin}
-                      pinned={pinnedItems.includes(item.id)}
                     />
                   </div>
                 ))}

@@ -19,9 +19,23 @@ import { getSystem, GameSystemId } from "@/systems";
 import type { CatalogueSuggestion } from "@/hooks/useItemCatalogue";
 import { X } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import type { TranslationKey } from "@/i18n";
 
 type Item = Character["items"][number];
 type Modifier = NonNullable<Item["modifiers"]>[number];
+
+const WEAPON_TYPE_TRANSLATION_KEYS: Record<string, TranslationKey> = {
+  dagger: "weaponTypeDagger",
+  spear: "weaponTypeSpear",
+  mace: "weaponTypeMace",
+  short_sword: "weaponTypeShortSword",
+  warhammer: "weaponTypeWarhammer",
+  sword: "weaponTypeSword",
+  axe: "weaponTypeAxe",
+  quarterstaff: "weaponTypeQuarterstaff",
+  broadsword: "weaponTypeBroadsword",
+  bow: "weaponTypeBow",
+};
 
 interface ItemEditDialogProps {
   open: boolean;
@@ -56,6 +70,7 @@ export function ItemEditDialog({
   const [weaponType, setWeaponType] = useState<string | undefined>();
   const [wearableType, setWearableType] = useState<string | undefined>();
   const [note, setNote] = useState("");
+  const [slots, setSlots] = useState(1);
   const [modifiers, setModifiers] = useState<Modifier[]>([]);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
 
@@ -71,6 +86,11 @@ export function ItemEditDialog({
     { value: "key" as const, label: t("key") },
     { value: "map" as const, label: t("map") },
     { value: "gem" as const, label: t("gem") },
+    { value: "quest" as const, label: t("quest") },
+    { value: "document" as const, label: t("document") },
+    { value: "currency" as const, label: t("currency") },
+    { value: "clothing" as const, label: t("clothing") },
+    { value: "tool" as const, label: t("tool") },
     { value: "misc" as const, label: t("misc") },
   ];
 
@@ -82,6 +102,11 @@ export function ItemEditDialog({
     key: t("key"),
     map: t("map"),
     gem: t("gem"),
+    quest: t("quest"),
+    document: t("document"),
+    currency: t("currency"),
+    clothing: t("clothing"),
+    tool: t("tool"),
     misc: t("misc"),
   };
 
@@ -112,6 +137,7 @@ export function ItemEditDialog({
         setWeaponType(item.weaponType);
         setWearableType(item.wearableType);
         setNote(item.note || "");
+        setSlots(item.slots ?? 1);
         setModifiers(item.modifiers || []);
       } else {
         setName("");
@@ -127,6 +153,7 @@ export function ItemEditDialog({
         setWeaponType(lockedType === "weapon" ? weaponTypes[0] : undefined);
         setWearableType(lockedType === "wearable" ? wearableSlots[0] : undefined);
         setNote("");
+        setSlots(1);
         setModifiers([]);
       }
       setHighlightedIndex(-1);
@@ -138,6 +165,7 @@ export function ItemEditDialog({
       name,
       type,
       note: note || undefined,
+      slots,
       modifiers: modifiers.length > 0 ? modifiers : undefined,
     };
 
@@ -175,6 +203,7 @@ export function ItemEditDialog({
     setWeaponType(selected.weaponType ?? (selected.type === "weapon" ? weaponTypes[0] : undefined));
     setWearableType(selected.wearableType ?? (selected.type === "wearable" ? wearableSlots[0] : undefined));
     setNote(selected.note || "");
+    setSlots(selected.slots ?? 1);
     setModifiers(selected.modifiers || []);
   };
 
@@ -250,6 +279,9 @@ export function ItemEditDialog({
     if ((item.note || "") !== note) {
       changes.push(`${t("note")}: ${(item.note || "-").slice(0, 24)} → ${(note || "-").slice(0, 24)}`);
     }
+    if ((item.slots ?? 1) !== slots) {
+      changes.push(`${t("slots")}: ${item.slots ?? 1} → ${slots}`);
+    }
 
     const currentMods = JSON.stringify(modifiers ?? []);
     const originalMods = JSON.stringify(item.modifiers ?? []);
@@ -258,7 +290,7 @@ export function ItemEditDialog({
     }
 
     return changes;
-  }, [item, name, type, weaponType, wearableType, note, modifiers, t]);
+  }, [item, name, type, weaponType, wearableType, note, slots, modifiers, t]);
 
   return (
     <Dialog open={open} onOpenChange={isOpen => !isOpen && onClose()}>
@@ -320,7 +352,7 @@ export function ItemEditDialog({
                             </div>
                           )}
                         </button>
-                        {onRemoveSuggestion && (
+                        {onRemoveSuggestion && suggestion.removable && (
                           suggestion.inUse ? (
                             <Tooltip>
                               <TooltipTrigger asChild>
@@ -398,13 +430,24 @@ export function ItemEditDialog({
                 <SelectContent>
                   {weaponTypes.map(wt => (
                     <SelectItem key={wt} value={wt}>
-                      {wt}
+                      {t(WEAPON_TYPE_TRANSLATION_KEYS[wt] ?? "weaponType")}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
           )}
+
+          <div className="space-y-2">
+            <Label>{t("slots")}</Label>
+            <Input
+              type="number"
+              min={1}
+              value={slots}
+              onChange={e => setSlots(Math.max(1, Number.parseInt(e.target.value || "1", 10) || 1))}
+              className="[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+            />
+          </div>
 
           {type === "wearable" && (
             <div className="space-y-2">

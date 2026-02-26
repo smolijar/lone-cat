@@ -1,5 +1,5 @@
 import type { Character, CompletedCombat } from "@/char";
-import { useI18n } from "@/i18n";
+import { useI18n, type TranslationKey } from "@/i18n";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -22,13 +22,18 @@ import { SkillEditDialog } from "./SkillEditDialog";
 import { CombatPanel, CombatLog } from "@/components/combat";
 import { useCharacterModifiers, useItemCatalogue, useItemManagement, useUndoableAction } from "@/hooks";
 import { getSystem } from "@/systems";
-import { getDisciplineLimit, getMaxLevelForBook } from "@/systems/lone-wolf/progression";
-import { loreCircles } from "@/systems/lone-wolf/lore-circles";
+import { getDisciplineLimit, getLevelName, getMaxLevelForBook } from "@/systems/lone-wolf/progression";
+import { getAutoAcquiredSkillIds } from "@/systems/lone-wolf";
+import { getLoreCircleBonuses, loreCircles } from "@/systems/lone-wolf/lore-circles";
+import { calculateEffectiveMaxEp } from "@/lib/character-utils";
+import type { CharacterModalRoute } from "@/hooks/useRouter";
 
 interface CharacterDetailProps {
   character: Character;
   allCharacters: Character[];
   onUpdate: (updates: Partial<Character>) => void;
+  routeModal?: CharacterModalRoute;
+  navigate: (route: { path: "character"; id: string; modal?: CharacterModalRoute } | { path: "list" } | { path: "create" }) => void;
 }
 
 function getInitials(name: string): string {
@@ -42,15 +47,11 @@ function getInitials(name: string): string {
 
 type EditingAttribute = "cs" | "ep" | null;
 
-export function CharacterDetail({ character, allCharacters, onUpdate }: CharacterDetailProps) {
+export function CharacterDetail({ character, allCharacters, onUpdate, routeModal, navigate }: CharacterDetailProps) {
   const { t, bookName, locale } = useI18n();
-  const [editingAttribute, setEditingAttribute] = useState<EditingAttribute>(null);
-  const [editingCharacter, setEditingCharacter] = useState(false);
   const [inCombat, setInCombat] = useState(false);
   const [activeTab, setActiveTab] = useState<"inventory" | "disciplines" | "combat">("inventory");
   const [scrollToItemId, setScrollToItemId] = useState<string | null>(null);
-  const [showSettings, setShowSettings] = useState(false);
-  const [editingSkillId, setEditingSkillId] = useState<string | null>(null);
   const [showDiceDialog, setShowDiceDialog] = useState(false);
   const [diceValue, setDiceValue] = useState<number | undefined>(undefined);
   const [diceHistory, setDiceHistory] = useState<number[]>([]);
@@ -59,12 +60,21 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
   const [deathNote, setDeathNote] = useState("");
   const [deathPageRef, setDeathPageRef] = useState(character.pageRef);
   const autoDeathLoggedRef = useRef(false);
+  const editingAttribute: EditingAttribute = routeModal?.type === "attribute" ? routeModal.attribute : null;
+  const editingCharacter = routeModal?.type === "character-edit";
+  const showSettings = routeModal?.type === "settings";
+  const editingSkillId = routeModal?.type === "skill" ? routeModal.skillId : null;
   const system = getSystem(character.system);
   const maxLevelForBook = getMaxLevelForBook(character.book.vol);
   const clampedLevel = Math.max(0, Math.min(maxLevelForBook, Math.floor(character.level ?? maxLevelForBook)));
   const availableSkills = system.availableSkills(character.book, clampedLevel, locale);
   const disciplineLimit = getDisciplineLimit(character.book.vol, clampedLevel, availableSkills.length);
+  const levelName = getLevelName(character.book.vol, clampedLevel, locale);
   const availableSkillIds = new Set(availableSkills.map(skill => skill.id));
+  const autoAcquiredSkillIds = getAutoAcquiredSkillIds(character.book.vol).filter(skillId => availableSkillIds.has(skillId));
+  const autoAcquiredSkillSet = new Set(autoAcquiredSkillIds);
+  const manualSkillIds = character.skills.filter(skillId => !autoAcquiredSkillSet.has(skillId));
+  const maxManualDisciplines = Math.max(0, disciplineLimit - autoAcquiredSkillIds.length);
   const selectedUnavailableSkills = character.skills.filter(skillId => !availableSkillIds.has(skillId));
   const hasHealingDiscipline = character.skills.includes("healing");
   const hasCuringDiscipline = character.skills.includes("curing");
@@ -104,6 +114,14 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
     },
   });
 
+  useEffect(() => {
+    const missingSkills = autoAcquiredSkillIds.filter(skillId => !character.skills.includes(skillId));
+    if (missingSkills.length === 0) return;
+
+    const nextSkills = [...autoAcquiredSkillIds, ...manualSkillIds.filter(skillId => availableSkillIds.has(skillId))];
+    onUpdate({ skills: nextSkills });
+  }, [autoAcquiredSkillIds, character.skills, manualSkillIds, onUpdate, availableSkillIds]);
+
   const handleSaveCs = (base: number) => {
     onUpdate({
       attributes: {
@@ -132,7 +150,13 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
     const nextAvailableSkills = system.availableSkills(selectedBook, nextLevel, locale);
     const nextLimit = getDisciplineLimit(selectedBook.vol, nextLevel, nextAvailableSkills.length);
     const nextAvailableIds = new Set(nextAvailableSkills.map(skill => skill.id));
-    const nextSkills = character.skills.filter(id => nextAvailableIds.has(id)).slice(0, nextLimit);
+    const nextAutoSkills = getAutoAcquiredSkillIds(selectedBook.vol).filter(id => nextAvailableIds.has(id));
+    const nextAutoSet = new Set(nextAutoSkills);
+    const maxManualSkills = Math.max(0, nextLimit - nextAutoSkills.length);
+    const nextManualSkills = character.skills
+      .filter(id => !nextAutoSet.has(id) && nextAvailableIds.has(id))
+      .slice(0, maxManualSkills);
+    const nextSkills = [...nextAutoSkills, ...nextManualSkills];
 
     const nextSkillDetails: Character["skillDetails"] = {};
     for (const id of nextSkills) {
@@ -140,6 +164,12 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
         nextSkillDetails[id] = character.skillDetails[id];
       }
     }
+
+    const currentLoreBonus = getLoreCircleBonuses(character).ep;
+    const nextLoreBonus = getLoreCircleBonuses({ ...character, book: selectedBook, level: nextLevel, skills: nextSkills }).ep;
+    const loreDelta = nextLoreBonus - currentLoreBonus;
+    const nextMaxEp = calculateEffectiveMaxEp(character) + nextLoreBonus;
+    const nextCurrentEp = Math.max(0, Math.min(character.attributes.ep.current + loreDelta, nextMaxEp));
 
     onUpdate({
       name,
@@ -151,22 +181,19 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
       level: nextLevel,
       skills: nextSkills,
       skillDetails: nextSkillDetails,
+      attributes: {
+        ...character.attributes,
+        ep: {
+          ...character.attributes.ep,
+          current: nextCurrentEp,
+        },
+      },
     });
   };
 
   const handlePageRefChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = parseInt(e.target.value) || 1;
     onUpdate({ pageRef: Math.max(1, val) });
-  };
-
-  const handleTogglePin = (itemId: string) => {
-    const set = new Set(pinnedItems);
-    if (set.has(itemId)) {
-      set.delete(itemId);
-    } else {
-      set.add(itemId);
-    }
-    onUpdate({ pinnedItems: Array.from(set) });
   };
 
   const handleExportCatalogue = () => {
@@ -196,7 +223,8 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
     .map(id => character.items.find(item => item.id === id))
     .filter((item): item is typeof character.items[number] => item !== undefined);
 
-  const pinnedItems = character.pinnedItems || [];
+  const deathLogEntries = character.deathLog ?? [];
+  const latestDeathEntries = deathLogEntries.slice(0, 3);
 
   // Combat handlers
   const handleStartCombat = () => {
@@ -205,17 +233,49 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
   };
 
   const handleAddSkill = (skillId: string) => {
-    if (character.skills.includes(skillId)) return;
-    if (character.skills.length >= disciplineLimit) return;
+    if (character.skills.includes(skillId) || autoAcquiredSkillSet.has(skillId)) return;
+    if (manualSkillIds.length >= maxManualDisciplines) return;
     if (!availableSkillIds.has(skillId)) return;
 
-    onUpdate({ skills: [...character.skills, skillId] });
+    const nextSkills = [...character.skills, skillId];
+    const currentLoreBonus = getLoreCircleBonuses(character).ep;
+    const nextLoreBonus = getLoreCircleBonuses({ ...character, skills: nextSkills }).ep;
+    const loreDelta = nextLoreBonus - currentLoreBonus;
+    const nextMaxEp = calculateEffectiveMaxEp(character) + nextLoreBonus;
+    const nextCurrentEp = Math.max(0, Math.min(character.attributes.ep.current + loreDelta, nextMaxEp));
+
+    onUpdate({
+      skills: nextSkills,
+      attributes: {
+        ...character.attributes,
+        ep: {
+          ...character.attributes.ep,
+          current: nextCurrentEp,
+        },
+      },
+    });
   };
 
   const handleRemoveSkill = (skillId: string) => {
+    if (autoAcquiredSkillSet.has(skillId)) return;
     const nextSkills = character.skills.filter(id => id !== skillId);
     const { [skillId]: _removed, ...nextSkillDetails } = character.skillDetails;
-    onUpdate({ skills: nextSkills, skillDetails: nextSkillDetails });
+    const currentLoreBonus = getLoreCircleBonuses(character).ep;
+    const nextLoreBonus = getLoreCircleBonuses({ ...character, skills: nextSkills }).ep;
+    const loreDelta = nextLoreBonus - currentLoreBonus;
+    const nextMaxEp = calculateEffectiveMaxEp(character) + nextLoreBonus;
+    const nextCurrentEp = Math.max(0, Math.min(character.attributes.ep.current + loreDelta, nextMaxEp));
+    onUpdate({
+      skills: nextSkills,
+      skillDetails: nextSkillDetails,
+      attributes: {
+        ...character.attributes,
+        ep: {
+          ...character.attributes.ep,
+          current: nextCurrentEp,
+        },
+      },
+    });
   };
 
   const handleSetSkillDetail = (skillId: string, detail: Character["skillDetails"][string]) => {
@@ -359,9 +419,28 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
     return labels[circleId as keyof typeof labels] ?? circleId;
   };
 
-  const handleSaveSnapshot = () => {
+  const getWeaponTypeLabel = (weaponTypeId: string | undefined) => {
+    if (!weaponTypeId) return t("selectWeaponType");
+    const keyMap: Record<string, TranslationKey> = {
+      dagger: "weaponTypeDagger",
+      spear: "weaponTypeSpear",
+      mace: "weaponTypeMace",
+      short_sword: "weaponTypeShortSword",
+      warhammer: "weaponTypeWarhammer",
+      sword: "weaponTypeSword",
+      axe: "weaponTypeAxe",
+      quarterstaff: "weaponTypeQuarterstaff",
+      broadsword: "weaponTypeBroadsword",
+      bow: "weaponTypeBow",
+    };
+    const translationKey = keyMap[weaponTypeId];
+    return translationKey ? t(translationKey) : weaponTypeId;
+  };
+
+  const handleSaveSnapshot = (name: string) => {
     const snapshots = character.snapshots ?? [];
-    const nextName = `${t("snapshot")} ${snapshots.length + 1}`;
+    const customName = name.trim();
+    const nextName = customName.length > 0 ? customName : `${t("snapshot")} ${snapshots.length + 1}`;
     const snapshot = {
       id: crypto.randomUUID(),
       name: nextName,
@@ -456,8 +535,7 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
     const detail = character.skillDetails[skillId] ?? {};
 
     if (skillId === "weaponskill") {
-      const weaponName = system.weaponTypes.find(type => type.id === detail.weaponType)?.name;
-      return weaponName ?? t("selectWeaponType");
+      return getWeaponTypeLabel(detail.weaponType);
     }
 
     if (skillId === "weaponmastery") {
@@ -479,6 +557,52 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
     return null;
   };
 
+  const navigateToCharacterModal = (modal: CharacterModalRoute) => {
+    navigate({ path: "character", id: character.id, modal });
+  };
+
+  const closeCharacterModal = () => {
+    navigate({ path: "character", id: character.id });
+  };
+
+  const openItemEditor = (item: Character["items"][number]) => {
+    itemManagement.editItem(item);
+    navigateToCharacterModal({ type: "item", itemId: item.id });
+  };
+
+  const openNewItemDialog = (list: "weapons" | "backpack" | "special") => {
+    itemManagement.addItem(list);
+    navigateToCharacterModal({ type: "add-item", list });
+  };
+
+  useEffect(() => {
+    if (!routeModal) {
+      if (itemManagement.editingItem || itemManagement.addingItemList) {
+        itemManagement.closeDialog();
+      }
+      return;
+    }
+
+    if (routeModal.type === "item") {
+      const item = character.items.find(entry => entry.id === routeModal.itemId);
+      if (item && itemManagement.editingItem?.id !== item.id) {
+        itemManagement.editItem(item);
+      }
+      return;
+    }
+
+    if (routeModal.type === "add-item") {
+      if (itemManagement.addingItemList !== routeModal.list) {
+        itemManagement.addItem(routeModal.list);
+      }
+      return;
+    }
+
+    if (itemManagement.editingItem || itemManagement.addingItemList) {
+      itemManagement.closeDialog();
+    }
+  }, [routeModal, character.items, itemManagement]);
+
   return (
     <div className="space-y-4 pb-8">
       <Card>
@@ -487,7 +611,7 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
           <div className="flex items-center gap-3">
             <div
               className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"
-              onClick={() => setEditingCharacter(true)}
+              onClick={() => navigateToCharacterModal({ type: "character-edit" })}
             >
               <Avatar className="h-12 w-12">
                 <AvatarFallback className="bg-primary/10 text-primary font-bold">
@@ -499,6 +623,7 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
                 <p className="text-xs text-muted-foreground truncate">
                   #{character.book.vol} {bookName(character.book.vol)}
                 </p>
+                <p className="text-[11px] text-muted-foreground truncate">{levelName}</p>
               </div>
             </div>
             <div className="flex items-center gap-1 text-xs text-muted-foreground shrink-0">
@@ -506,7 +631,7 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
               <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowDiceDialog(true)}>
                 <Dice6 className="w-4 h-4" />
               </Button>
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setShowSettings(true)}>
+              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => navigateToCharacterModal({ type: "settings" })}>
                 <Settings className="w-4 h-4" />
               </Button>
               <span>{t("page")}</span>
@@ -528,7 +653,7 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
               icon="ra-sword"
               value={character.attributes.cs.base}
               modifier={csModifier}
-              onClick={() => setEditingAttribute("cs")}
+              onClick={() => navigateToCharacterModal({ type: "attribute", attribute: "cs" })}
             />
             <AttributeBox
               label={t("enduranceShort")}
@@ -536,15 +661,41 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
               icon="ra-hearts"
               value={character.attributes.ep.current}
               maxValue={effectiveMaxEP}
-              onClick={() => setEditingAttribute("ep")}
+              onClick={() => navigateToCharacterModal({ type: "attribute", attribute: "ep" })}
               colorBar={{ percentage: epPercentage }}
             />
           </div>
-          <div className="flex justify-end">
-            <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" onClick={openDeathLogDialog}>
-              <Skull className="h-3.5 w-3.5" />
-              {t("logDeath")}
-            </Button>
+          <div className="space-y-2">
+            <div className="flex justify-end">
+              <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" onClick={openDeathLogDialog}>
+                <Skull className="h-3.5 w-3.5" />
+                {t("logDeath")}
+                {deathLogEntries.length > 0 && (
+                  <span className="rounded-full bg-destructive/15 px-1.5 py-0.5 text-[10px] font-semibold text-destructive">
+                    {deathLogEntries.length}
+                  </span>
+                )}
+              </Button>
+            </div>
+
+            {deathLogEntries.length > 0 && (
+              <div className="rounded-md border px-2 py-1.5">
+                <div className="mb-1 flex items-center justify-between">
+                  <span className="text-xs font-medium">{t("deathLog")}</span>
+                </div>
+                <div className="space-y-1">
+                  {latestDeathEntries.map(entry => (
+                    <div key={entry.id} className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="truncate text-muted-foreground">
+                        {entry.type === "combat" ? t("deathTypeCombat") : t("deathTypeOther")}
+                        {entry.note ? ` - ${entry.note}` : ""}
+                      </span>
+                      <span className="shrink-0 text-muted-foreground">§{entry.pageRef}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -570,57 +721,42 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
 
         <TabsContent value="inventory" className="space-y-4 mt-4">
           <ItemList
-            title={t("weapons")}
+            compartment="weapons"
             items={weaponItems}
             equipped={character.equippedWeapon}
             capacity={system.inventoryConfig.maxWeapons}
-            emptyStateTitle={t("emptyWeapons")}
-            emptyStateHint={t("emptyHint")}
             addButtonLabel={t("addWeapon")}
-            onAddItem={() => itemManagement.addItem("weapons")}
-            onEditItem={itemManagement.editItem}
+            onAddItem={() => openNewItemDialog("weapons")}
+            onEditItem={openItemEditor}
             onEquipItem={itemManagement.equipItem}
             onUnequipItem={itemManagement.unequipItem}
-            onDeleteItem={itemManagement.deleteItem}
             onReorder={itemIds => itemManagement.reorderItems("weapons", itemIds)}
-            pinnedItems={pinnedItems}
-            onTogglePin={handleTogglePin}
             scrollToItemId={scrollToItemId}
           />
           <ItemList
-            title={t("backpack")}
+            compartment="backpack"
             items={backpackItems}
             capacity={system.inventoryConfig.backpackCapacity}
-            emptyStateTitle={t("emptyBackpack")}
-            emptyStateHint={t("emptyHint")}
             addButtonLabel={t("addBackpackItem")}
-            onAddItem={() => itemManagement.addItem("backpack")}
-            onEditItem={itemManagement.editItem}
+            onAddItem={() => openNewItemDialog("backpack")}
+            onEditItem={openItemEditor}
             onUseItem={itemManagement.useItem}
-            onDeleteItem={itemManagement.deleteItem}
             onReorder={itemIds => itemManagement.reorderItems("backpack", itemIds)}
-            pinnedItems={pinnedItems}
-            onTogglePin={handleTogglePin}
             scrollToItemId={scrollToItemId}
           />
           <ItemList
-            title={t("specialItems")}
+            compartment="special"
             items={specialItems}
             equipped={character.equippedWeapon}
             equippedSlots={character.equipped}
             capacity={specialCapacity}
-            emptyStateTitle={t("emptySpecial")}
-            emptyStateHint={t("emptyHint")}
             addButtonLabel={t("addSpecialItem")}
-            onAddItem={() => itemManagement.addItem("special")}
-            onEditItem={itemManagement.editItem}
+            onAddItem={() => openNewItemDialog("special")}
+            onEditItem={openItemEditor}
             onEquipItem={itemManagement.equipItem}
             onUnequipItem={itemManagement.unequipItem}
             onUseItem={itemManagement.useItem}
-            onDeleteItem={itemManagement.deleteItem}
             onReorder={itemIds => itemManagement.reorderItems("special", itemIds)}
-            pinnedItems={pinnedItems}
-            onTogglePin={handleTogglePin}
             scrollToItemId={scrollToItemId}
           />
         </TabsContent>
@@ -631,30 +767,37 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
               <Card>
                 <CardContent className="space-y-2 p-3">
                   <div className="text-sm font-medium">{t("loreCircles")}</div>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-4 gap-1.5">
                     {loreCircles.map(circle => {
                       const selected = circle.skillIds.filter(skillId => character.skills.includes(skillId)).length;
                       const total = circle.skillIds.length;
                       const progress = Math.round((selected / total) * 100);
                       const active = selected === total;
+                      const ringColor = active ? "hsl(142 76% 36%)" : "hsl(var(--primary))";
+                      const trackColor = active ? "hsl(142 30% 90%)" : "hsl(var(--muted))";
                       return (
-                        <div key={circle.id} className="flex items-center gap-2 rounded-md border px-2 py-1.5">
+                        <div key={circle.id} className={`aspect-square rounded-md border p-1.5 ${active ? "border-emerald-600/50 bg-emerald-500/5" : ""}`}>
+                          <div className="flex h-full flex-col items-center justify-between gap-1 text-center">
                           <div
-                            className="relative h-9 w-9 rounded-full"
+                            className="relative h-8 w-8 rounded-full"
                             style={{
-                              background: `conic-gradient(hsl(var(--primary)) ${progress * 3.6}deg, hsl(var(--muted)) 0deg)`,
+                              background: `conic-gradient(${ringColor} ${progress * 3.6}deg, ${trackColor} 0deg)`,
                             }}
                           >
-                            <div className="absolute inset-[4px] rounded-full bg-card text-[10px] font-semibold flex items-center justify-center">
+                            <div className="absolute inset-[3px] rounded-full bg-card text-[10px] font-semibold flex items-center justify-center">
                               {selected}/{total}
                             </div>
                           </div>
-                          <div className="min-w-0">
-                            <div className="truncate text-xs font-medium">{getLoreCircleLabel(circle.id)}</div>
-                            <div className="text-[10px] text-muted-foreground">
-                              CS +{circle.csBonus} · EP +{circle.epBonus} {active ? `· ${t("active")}` : ""}
-                            </div>
+                          <div className="truncate text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                            {getLoreCircleLabel(circle.id)}
                           </div>
+                          <div className="text-[10px] font-medium">
+                            {t("combatSkillShort")} +{circle.csBonus} · {t("enduranceShort")} +{circle.epBonus}
+                          </div>
+                          <div className={`text-[9px] ${active ? "text-emerald-600" : "text-muted-foreground"}`}>
+                            {active ? t("active") : t("inactive")}
+                          </div>
+                        </div>
                         </div>
                       );
                     })}
@@ -666,10 +809,11 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
             <DisciplinesEditor
               availableSkills={availableSkills}
               selectedSkillIds={character.skills.filter(id => availableSkillIds.has(id))}
+              lockedSkillIds={autoAcquiredSkillIds}
               disciplineLimit={disciplineLimit}
               onAddSkill={handleAddSkill}
               onRemoveSkill={handleRemoveSkill}
-              onEditSkill={setEditingSkillId}
+              onEditSkill={(skillId) => navigateToCharacterModal({ type: "skill", skillId })}
               renderSkillIndicator={renderSkillIndicator}
               renderSkillAction={(skillId) => {
                 if (skillId === "healing") {
@@ -692,7 +836,7 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
               }}
             />
 
-            {character.skills.filter(id => availableSkillIds.has(id)).length > disciplineLimit && (
+             {manualSkillIds.length > maxManualDisciplines && (
               <Card>
                 <CardContent className="p-3 text-xs text-muted-foreground">
                   {t("disciplineLimitReached")}
@@ -743,12 +887,12 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
                 onDeleteCombat={handleDeleteCombat}
               />
 
-              {(character.deathLog ?? []).length > 0 && (
+              {deathLogEntries.length > 0 && (
                 <Card>
                   <CardContent className="space-y-2 p-3">
                     <div className="text-sm font-medium">{t("deathLog")}</div>
                     <div className="space-y-1">
-                      {(character.deathLog ?? []).slice(0, 8).map(entry => (
+                      {deathLogEntries.slice(0, 8).map(entry => (
                         <div key={entry.id} className="rounded-md border px-2 py-1 text-xs">
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-medium">{entry.type === "combat" ? t("deathTypeCombat") : t("deathTypeOther")}</span>
@@ -766,7 +910,7 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
         </TabsContent>
       </Tabs>
 
-      <Dialog open={showSettings} onOpenChange={setShowSettings}>
+      <Dialog open={showSettings} onOpenChange={(open) => !open && closeCharacterModal()}>
         <DialogContent className="sm:max-w-[420px]">
           <DialogHeader>
             <DialogTitle>{t("settings")}</DialogTitle>
@@ -803,15 +947,27 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
       {/* Edit Dialogs */}
       <ItemEditDialog
         open={itemManagement.editingItem !== null || itemManagement.addingItemList !== null}
-        onClose={itemManagement.closeDialog}
+        onClose={() => {
+          itemManagement.closeDialog();
+          closeCharacterModal();
+        }}
         item={itemManagement.editingItem || undefined}
         lockedType={itemManagement.addingItemList === "weapons" ? "weapon" : null}
-        onSave={itemManagement.saveItem}
-        onDelete={itemManagement.deleteItem}
+        onSave={(itemData) => {
+          itemManagement.saveItem(itemData);
+          closeCharacterModal();
+        }}
+        onDelete={(itemId) => {
+          itemManagement.deleteItem(itemId);
+          closeCharacterModal();
+        }}
         systemId={character.system}
-        suggestions={itemCatalogue.getSuggestions(character.system)}
+        suggestions={itemCatalogue.getSuggestions(character.system, locale)}
         onRemoveSuggestion={(key) => itemCatalogue.removeItem(character.system, key)}
-        onDuplicate={itemManagement.duplicateItem}
+        onDuplicate={(itemId) => {
+          itemManagement.duplicateItem(itemId);
+          closeCharacterModal();
+        }}
       />
       <SkillEditDialog
         open={editingSkill !== null}
@@ -820,7 +976,7 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
         weaponTypes={system.weaponTypes}
         effectiveMaxEP={effectiveMaxEP}
         currentEP={character.attributes.ep.current}
-        onClose={() => setEditingSkillId(null)}
+        onClose={closeCharacterModal}
         onChangeDetail={(nextDetail) => {
           if (!editingSkill) return;
           handleSetSkillDetail(editingSkill.id, nextDetail);
@@ -828,12 +984,12 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
         onRemove={() => {
           if (!editingSkill) return;
           handleRemoveSkill(editingSkill.id);
-          setEditingSkillId(null);
+          closeCharacterModal();
         }}
       />
       <CharacterEditDialog
         open={editingCharacter}
-        onClose={() => setEditingCharacter(false)}
+        onClose={closeCharacterModal}
         systemId={character.system}
         name={character.name}
         bookId={character.book.id}
@@ -842,7 +998,7 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
       />
       <AttributeEditDialog
         open={editingAttribute === "cs"}
-        onClose={() => setEditingAttribute(null)}
+        onClose={closeCharacterModal}
         attribute="cs"
         base={character.attributes.cs.base}
         itemModifiers={getModifiersFor("cs")}
@@ -850,7 +1006,7 @@ export function CharacterDetail({ character, allCharacters, onUpdate }: Characte
       />
       <AttributeEditDialog
         open={editingAttribute === "ep"}
-        onClose={() => setEditingAttribute(null)}
+        onClose={closeCharacterModal}
         attribute="ep"
         base={character.attributes.ep.base}
         current={character.attributes.ep.current}

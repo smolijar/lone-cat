@@ -52,6 +52,7 @@ function CreateCharacterPage({
         availableSkills={formHook.availableSkills}
         disciplineLimit={formHook.disciplineLimit}
         selectedSkillIds={formHook.form.selectedSkillIds}
+        lockedSkillIds={formHook.lockedSkillIds}
         skillDetails={formHook.form.skillDetails}
         onAddSkill={formHook.addSkill}
         onRemoveSkill={formHook.removeSkill}
@@ -125,7 +126,7 @@ function AppContent() {
               if (!character) {
                 return (
                   <div className="text-center py-8 text-muted-foreground">
-                    <p>Character not found.</p>
+                    <p>{t("characterNotFound")}</p>
                     <button
                       onClick={() => navigate({ path: "list" })}
                       className="text-primary underline mt-2"
@@ -140,6 +141,8 @@ function AppContent() {
                     character={character}
                     allCharacters={characters}
                     onUpdate={updates => updateCharacter(character.id, updates)}
+                    routeModal={route.modal}
+                    navigate={navigate}
                   />
                 );
             })()}

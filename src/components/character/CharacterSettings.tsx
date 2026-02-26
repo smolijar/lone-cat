@@ -3,6 +3,8 @@ import { Label } from "@/components/ui/label";
 import { NumberInput } from "@/components/ui/number-input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { useState } from "react";
 
 interface CharacterSettingsProps {
   specialCapacity?: number;
@@ -22,7 +24,7 @@ interface CharacterSettingsProps {
   onCuringCapEnabledChange?: (enabled: boolean) => void;
   onCuringMaxUsesChange?: (max: number) => void;
   snapshots?: { id: string; name: string; createdAt: number }[];
-  onSaveSnapshot?: () => void;
+  onSaveSnapshot?: (name: string) => void;
   onRestoreSnapshot?: (snapshotId: string) => void;
   onDeleteSnapshot?: (snapshotId: string) => void;
 }
@@ -93,6 +95,12 @@ export function CharacterSettings({
 }: CharacterSettingsProps) {
   const { t } = useI18n();
   const value = specialCapacity ?? defaultSpecialCapacity;
+  const [snapshotName, setSnapshotName] = useState("");
+
+  const handleSaveSnapshot = () => {
+    onSaveSnapshot?.(snapshotName.trim());
+    setSnapshotName("");
+  };
 
   return (
     <div className="space-y-3">
@@ -137,9 +145,15 @@ export function CharacterSettings({
       )}
 
       <div className="space-y-2 border-t pt-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="text-sm font-medium">{t("snapshots")}</div>
-          <Button size="sm" variant="outline" onClick={onSaveSnapshot}>
+        <div className="text-sm font-medium">{t("snapshots")}</div>
+        <div className="flex items-center gap-2">
+          <Input
+            value={snapshotName}
+            onChange={(event) => setSnapshotName(event.target.value)}
+            placeholder={t("snapshotNamePlaceholder")}
+            className="h-8 text-xs"
+          />
+          <Button size="sm" variant="outline" onClick={handleSaveSnapshot}>
             {t("saveSnapshot")}
           </Button>
         </div>

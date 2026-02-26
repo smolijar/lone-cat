@@ -1,18 +1,18 @@
 [
   {
     "id": "huntmastery",
-    "name": "Mistrovský lov",
-    "description": "Pokročilé ovládnutí přežití v divočině, které umožňuje lepší stopování, shánění potravy a pohyb v nebezpečném terénu."
+    "name": "Mistrovství v lovu",
+    "description": "Tato disciplína umožňuje opatřit si potravu i v nehostinném terénu a zlepšuje pohyb v divočině. S vyšší hodností Kai rozvíjí i další schopnosti přežití, například šplh bez pomůcek a teleskopické vidění."
   },
   {
     "id": "pathsmanship",
-    "name": "Mistrovství cest",
-    "description": "Zdokonalená orientace v krajině pomáhá volit bezpečnější cesty a vyhýbat se přírodním i skrytým hrozbám."
+    "name": "Orientace",
+    "description": "Tato disciplína umožňuje bezpečnější orientaci v neznámém prostředí a pomáhá odhalit skrytá nebezpečí i číhající nepřátele."
   },
   {
     "id": "curing",
-    "name": "Léčitelství",
-    "description": "Pokročilé znalosti léčení pomáhají zotavit se ze zranění, odolávat nemocem a stabilizovat tělo po vypětí."
+    "name": "Uzdravování",
+    "description": "Mistr Kai ovládající toto umění si může přidat 1 ztracený KONDIČNÍ bod za každou očíslovanou sekci, kterou projde bez boje."
   },
   {
     "id": "invisibility",
@@ -21,23 +21,23 @@
   },
   {
     "id": "psiscreen",
-    "name": "Psi-štít",
-    "description": "Posiluje mentální obranu proti psychickým útokům a nepřátelskému ovlivnění."
+    "name": "Psychoclona",
+    "description": "Tato disciplína posiluje duševní obranu proti psychickým útokům, nepřátelské telepatii a magickému ovlivnění mysli."
   },
   {
     "id": "nexus",
-    "name": "Nexus",
-    "description": "Rozvíjí citlivost na psychická a magická ohniska, což je užitečné při střetu s nepřirozenými silami."
+    "name": "Souvztažnost",
+    "description": "Tato disciplína posiluje odolnost vůči škodlivým vlivům prostředí, zejména jedovatým plynům a parám."
   },
   {
     "id": "psisurge",
-    "name": "Psi-nápor",
-    "description": "Směřuje soustředěnou psychickou energii k posílení bojového výkonu v klíčových okamžicích."
+    "name": "Psychovlna",
+    "description": "Tato disciplína umožňuje soustředit psychickou sílu do bojového střetu a zvýšit účinnost útoku. U některých protivníků může být její účinek omezen nebo nulový."
   },
   {
     "id": "divination",
-    "name": "Jasnovidectví",
-    "description": "Prohlubuje předtuchy a vnímání skrytých souvislostí, takže Magnakai snáze odhalí nebezpečí i pravou podstatu osob a věcí."
+    "name": "Předpovídání",
+    "description": "Tato disciplína umožňuje rozpoznat kouzelnou povahu předmětů a tvorů a předjímat některá skrytá nebezpečí."
   },
   {
     "id": "animal_control",
@@ -46,7 +46,7 @@
   },
   {
     "id": "weaponmastery",
-    "name": "Mistrovství zbraní",
-    "description": "Rozšiřuje kaiovský výcvik na všechny skupiny zbraní, čímž zvyšuje všestrannost a účinnost v boji."
+    "name": "Mistrovství ve zbrani",
+    "description": "Tato disciplína umožňuje mistru Kai dokonale zvládnout všechny druhy zbraní. V boji se zbraní, kterou dokonale ovládá, získává +3 k UMĚNÍ BOJE."
   }
 ]

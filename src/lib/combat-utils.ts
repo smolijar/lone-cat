@@ -60,15 +60,18 @@ export function calculateCombatRatio(
  */
 export function getInitialCombatModifiers(character: Character): CombatModifier[] {
   const modifiers: CombatModifier[] = [];
+  const equippedWeapon = character.equippedWeapon
+    ? character.items.find(i => i.id === character.equippedWeapon)
+    : undefined;
+  const equippedWeaponType = equippedWeapon?.weaponType;
 
   // Get equipped weapon modifiers
-  if (character.equippedWeapon) {
-    const weapon = character.items.find(i => i.id === character.equippedWeapon);
-    if (weapon?.modifiers) {
-      weapon.modifiers.filter(m => m.attribute === "cs" || m.attribute === "ep").forEach(m => {
+  if (equippedWeapon) {
+    if (equippedWeapon.modifiers) {
+      equippedWeapon.modifiers.filter(m => m.attribute === "cs" || m.attribute === "ep").forEach(m => {
         modifiers.push({
-          itemId: weapon.id,
-          name: weapon.name,
+          itemId: equippedWeapon.id,
+          name: equippedWeapon.name,
           attribute: m.attribute as "cs" | "ep",
           value: m.value,
           enabled: true,
@@ -95,15 +98,32 @@ export function getInitialCombatModifiers(character: Character): CombatModifier[
     }
   });
 
-  if (character.skills?.includes("weaponmastery")) {
-    modifiers.push({
-      itemId: "skill-weaponmastery",
-      name: "Weaponmastery",
-      attribute: "cs",
-      value: 3,
-      enabled: true,
-      source: "equipment",
-    });
+  if (character.skills?.includes("weaponskill") && equippedWeaponType) {
+    const selectedWeaponType = character.skillDetails.weaponskill?.weaponType;
+    if (selectedWeaponType === equippedWeaponType) {
+      modifiers.push({
+        itemId: "skill-weaponskill",
+        name: "Weaponskill",
+        attribute: "cs",
+        value: 2,
+        enabled: true,
+        source: "equipment",
+      });
+    }
+  }
+
+  if (character.skills?.includes("weaponmastery") && equippedWeaponType) {
+    const masteryTypes = character.skillDetails.weaponmastery?.weaponTypes ?? [];
+    if (masteryTypes.includes(equippedWeaponType)) {
+      modifiers.push({
+        itemId: "skill-weaponmastery",
+        name: "Weaponmastery",
+        attribute: "cs",
+        value: 3,
+        enabled: true,
+        source: "equipment",
+      });
+    }
   }
 
   const activeLoreCircles = getActiveLoreCircles(character);

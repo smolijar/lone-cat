@@ -2,27 +2,28 @@ import { Card, CardContent } from "@/components/ui/card";
 import { RpgIcon } from "@/components/ui/rpg-icon";
 import { GameSystemId } from "@/systems";
 import { cn } from "@/lib/utils";
+import { useI18n, type TranslationKey } from "@/i18n";
 
 interface SystemOption {
   id: GameSystemId;
-  name: string;
+  nameKey: TranslationKey;
   icon: string;
   disabled?: boolean;
-  disabledReason?: string;
+  disabledReasonKey?: TranslationKey;
 }
 
 const SYSTEMS: SystemOption[] = [
   {
     id: GameSystemId.LoneWolf,
-    name: "Lone Wolf",
+    nameKey: "loneWolf",
     icon: "ra-wolf-head",
   },
   {
     id: GameSystemId.FightingFantasy,
-    name: "Fighting Fantasy",
+    nameKey: "fightingFantasy",
     icon: "ra-sword",
     disabled: true,
-    disabledReason: "Coming soon",
+    disabledReasonKey: "comingSoon",
   },
 ];
 
@@ -32,6 +33,8 @@ interface SystemSelectorProps {
 }
 
 export function SystemSelector({ value, onChange }: SystemSelectorProps) {
+  const { t } = useI18n();
+
   return (
     <div className="grid grid-cols-2 gap-4">
       {SYSTEMS.map((system) => (
@@ -51,10 +54,10 @@ export function SystemSelector({ value, onChange }: SystemSelectorProps) {
             )}>
               <RpgIcon icon={system.icon} className="ra-2x" />
             </div>
-            <h3 className="font-semibold text-sm leading-tight">{system.name}</h3>
+            <h3 className="font-semibold text-sm leading-tight">{t(system.nameKey)}</h3>
             {system.disabled && (
               <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded mt-1.5">
-                {system.disabledReason}
+                {system.disabledReasonKey ? t(system.disabledReasonKey) : ""}
               </span>
             )}
           </CardContent>

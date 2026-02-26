@@ -1,6 +1,7 @@
 import type { Character } from "@/char";
 import type { SkillDefinition, WeaponTypeDefinition } from "@/systems";
 import { useI18n } from "@/i18n";
+import type { TranslationKey } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -19,6 +20,19 @@ interface SkillEditDialogProps {
   onChangeDetail: (detail: Character["skillDetails"][string]) => void;
   onRemove: () => void;
 }
+
+const WEAPON_TYPE_TRANSLATION_KEYS: Record<string, TranslationKey> = {
+  dagger: "weaponTypeDagger",
+  spear: "weaponTypeSpear",
+  mace: "weaponTypeMace",
+  short_sword: "weaponTypeShortSword",
+  warhammer: "weaponTypeWarhammer",
+  sword: "weaponTypeSword",
+  axe: "weaponTypeAxe",
+  quarterstaff: "weaponTypeQuarterstaff",
+  broadsword: "weaponTypeBroadsword",
+  bow: "weaponTypeBow",
+};
 
 export function SkillEditDialog({
   open,
@@ -60,7 +74,7 @@ export function SkillEditDialog({
                 <SelectContent>
                   {weaponTypes.map(type => (
                     <SelectItem key={type.id} value={type.id}>
-                      {type.name}
+                      {t(WEAPON_TYPE_TRANSLATION_KEYS[type.id] ?? "weaponType")}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -85,7 +99,7 @@ export function SkillEditDialog({
                           onChangeDetail({ ...detail, weaponTypes: Array.from(set) });
                         }}
                       />
-                      {type.name}
+                      {t(WEAPON_TYPE_TRANSLATION_KEYS[type.id] ?? "weaponType")}
                     </label>
                   );
                 })}

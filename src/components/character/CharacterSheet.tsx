@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { RpgIcon } from "@/components/ui/rpg-icon";
+import { useI18n } from "@/i18n";
 import { RotateCcw } from "lucide-react";
 import { AttributeBox } from "./AttributeBox";
 
@@ -13,6 +14,8 @@ interface CharacterSheetProps {
 }
 
 export function CharacterSheet({ name, cs, ep, epCap, onReset }: CharacterSheetProps) {
+  const { t } = useI18n();
+
   return (
     <Card>
       <CardContent className="p-6">
@@ -22,13 +25,13 @@ export function CharacterSheet({ name, cs, ep, epCap, onReset }: CharacterSheetP
         </div>
 
         <div className="grid grid-cols-2 gap-3 mb-6">
-          <AttributeBox label="Combat Skill" value={cs} icon="ra-sword" layout="vertical" />
-          <AttributeBox label="Endurance" value={ep} maxValue={epCap} icon="ra-hearts" layout="vertical" />
+          <AttributeBox label={t("combatSkill")} value={cs} icon="ra-sword" layout="vertical" />
+          <AttributeBox label={t("endurance")} value={ep} maxValue={epCap} icon="ra-hearts" layout="vertical" />
         </div>
 
         <Button variant="outline" onClick={onReset} className="w-full gap-2">
           <RotateCcw className="w-4 h-4" />
-          New Character
+          {t("newCharacterFull")}
         </Button>
       </CardContent>
     </Card>

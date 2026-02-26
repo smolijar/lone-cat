@@ -1,5 +1,6 @@
 import { RpgIcon } from "@/components/ui/rpg-icon";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/i18n";
 
 interface EnduranceBarProps {
   value: number;
@@ -14,6 +15,7 @@ function getHealthColor(percentage: number): string {
 }
 
 export function EnduranceBar({ value, cap, onClick }: EnduranceBarProps) {
+  const { t } = useI18n();
   const percentage = Math.round((value / cap) * 100);
   const colorClass = getHealthColor(percentage);
 
@@ -26,7 +28,7 @@ export function EnduranceBar({ value, cap, onClick }: EnduranceBarProps) {
       )}
     >
       <RpgIcon icon="ra-hearts" className="ra-lg text-red-500" />
-      <span className="text-xs font-medium tracking-wide uppercase text-muted-foreground">Endurance</span>
+      <span className="text-xs font-medium tracking-wide uppercase text-muted-foreground">{t("endurance")}</span>
       <span className="text-2xl font-black tabular-nums">
         {value}<span className="text-muted-foreground text-sm">/{cap}</span>
       </span>

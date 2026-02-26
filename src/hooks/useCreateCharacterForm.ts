@@ -3,6 +3,7 @@ import type { Character, Book, SkillDetail } from "@/char";
 import { validateManualCharacterValues } from "@/lib/combat-utils";
 import { GameSystemId, getSystem } from "@/systems";
 import { createLoneWolfCharacter } from "@/systems/lone-wolf/character";
+import { getAutoAcquiredSkillIds } from "@/systems/lone-wolf";
 import { getDisciplineLimit, getMaxLevelForBook } from "@/systems/lone-wolf/progression";
 import { useI18n } from "@/i18n";
 
@@ -57,6 +58,39 @@ function clampAndPruneSelection(
   return { selectedSkillIds: clamped, skillDetails: details };
 }
 
+function mergeWithAutoAcquiredSkills(
+  systemId: GameSystemId,
+  bookVol: number,
+  selectedSkillIds: string[],
+  skillDetails: Record<string, SkillDetail>,
+  availableSkillIds: string[],
+  disciplineLimit: number,
+) {
+  const availableSet = new Set(availableSkillIds);
+  const autoSkillIds =
+    systemId === GameSystemId.LoneWolf
+      ? getAutoAcquiredSkillIds(bookVol).filter(id => availableSet.has(id))
+      : [];
+  const autoSet = new Set(autoSkillIds);
+  const maxManualCount = Math.max(0, disciplineLimit - autoSkillIds.length);
+  const manualSkillIds = selectedSkillIds
+    .filter(id => availableSet.has(id) && !autoSet.has(id))
+    .slice(0, maxManualCount);
+  const nextSelected = [...autoSkillIds, ...manualSkillIds];
+
+  const nextDetails: Record<string, SkillDetail> = {};
+  for (const id of nextSelected) {
+    if (skillDetails[id]) {
+      nextDetails[id] = skillDetails[id];
+    }
+  }
+
+  return {
+    selectedSkillIds: nextSelected,
+    skillDetails: nextDetails,
+  };
+}
+
 export function useCreateCharacterForm() {
   const { locale } = useI18n();
   const [step, setStep] = useState<1 | 2>(1);
@@ -78,6 +112,12 @@ export function useCreateCharacterForm() {
     [book?.vol, level, availableSkills.length],
   );
 
+  const lockedSkillIds = useMemo(() => {
+    if (!book || form.systemId !== GameSystemId.LoneWolf) return [];
+    const availableIds = new Set(availableSkills.map(skill => skill.id));
+    return getAutoAcquiredSkillIds(book.vol).filter(id => availableIds.has(id));
+  }, [book, form.systemId, availableSkills]);
+
   const setName = useCallback((name: string) => {
     setForm(prev => ({ ...prev, name }));
   }, []);
@@ -91,13 +131,21 @@ export function useCreateCharacterForm() {
       const availableIds = getAvailableSkillIds(systemId, nextBook.id, "en", nextLevel);
       const limit = getDisciplineLimit(nextBook.vol, nextLevel, availableIds.length);
       const pruned = clampAndPruneSelection(prev.selectedSkillIds, prev.skillDetails, availableIds, limit);
+      const merged = mergeWithAutoAcquiredSkills(
+        systemId,
+        nextBook.vol,
+        pruned.selectedSkillIds,
+        pruned.skillDetails,
+        availableIds,
+        limit,
+      );
 
       return {
         ...prev,
         systemId,
         bookId: nextBook.id,
-        selectedSkillIds: pruned.selectedSkillIds,
-        skillDetails: pruned.skillDetails,
+        selectedSkillIds: merged.selectedSkillIds,
+        skillDetails: merged.skillDetails,
       };
     });
   }, []);
@@ -111,12 +159,20 @@ export function useCreateCharacterForm() {
       const availableIds = getAvailableSkillIds(prev.systemId, bookId, "en", nextLevel);
       const limit = getDisciplineLimit(nextBook.vol, nextLevel, availableIds.length);
       const pruned = clampAndPruneSelection(prev.selectedSkillIds, prev.skillDetails, availableIds, limit);
+      const merged = mergeWithAutoAcquiredSkills(
+        prev.systemId,
+        nextBook.vol,
+        pruned.selectedSkillIds,
+        pruned.skillDetails,
+        availableIds,
+        limit,
+      );
 
       return {
         ...prev,
         bookId,
-        selectedSkillIds: pruned.selectedSkillIds,
-        skillDetails: pruned.skillDetails,
+        selectedSkillIds: merged.selectedSkillIds,
+        skillDetails: merged.skillDetails,
       };
     });
   }, []);
@@ -299,6 +355,7 @@ export function useCreateCharacterForm() {
     validationErrors,
     bothRolled,
     availableSkills,
+    lockedSkillIds,
     nextStep,
     prevStep,
     createCharacter: createNewCharacter,

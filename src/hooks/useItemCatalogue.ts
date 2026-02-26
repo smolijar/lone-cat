@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Character } from "@/char";
 import { GameSystemId } from "@/systems";
+import { getDefaultLoneWolfCatalogue } from "@/systems/lone-wolf/default-catalogue";
 
 type Item = Character["items"][number];
 
@@ -11,6 +12,7 @@ export interface CatalogueEntry {
 
 export interface CatalogueSuggestion extends CatalogueEntry {
   inUse: boolean;
+  removable: boolean;
 }
 
 type CatalogueStore = Partial<Record<GameSystemId, CatalogueEntry[]>>;
@@ -77,6 +79,15 @@ function getInventoryItemKeys(character: Character): string[] {
     }));
 }
 
+function getDefaultEntries(systemId: GameSystemId, locale: "en" | "cs"): CatalogueEntry[] {
+  if (systemId !== GameSystemId.LoneWolf) return [];
+
+  return getDefaultLoneWolfCatalogue(locale).map(item => ({
+    key: createItemKey(item),
+    item,
+  }));
+}
+
 export function useItemCatalogue(characters: Character[]) {
   const [store, setStore] = useState<CatalogueStore>(() => loadStore());
 
@@ -97,11 +108,30 @@ export function useItemCatalogue(characters: Character[]) {
     return map;
   }, [characters]);
 
-  const getSuggestions = useCallback((systemId: GameSystemId): CatalogueSuggestion[] => {
-    const entries = store[systemId] ?? [];
+  const getSuggestions = useCallback((systemId: GameSystemId, locale: "en" | "cs" = "en"): CatalogueSuggestion[] => {
+    const userEntries = store[systemId] ?? [];
+    const defaultEntries = getDefaultEntries(systemId, locale);
+    const merged = new Map<string, CatalogueSuggestion>();
+
+    for (const entry of defaultEntries) {
+      merged.set(entry.key, {
+        ...entry,
+        inUse: false,
+        removable: false,
+      });
+    }
+
+    for (const entry of userEntries) {
+      merged.set(entry.key, {
+        ...entry,
+        inUse: false,
+        removable: true,
+      });
+    }
+
     const inUseKeys = inUseKeysBySystem.get(systemId) ?? new Set<string>();
 
-    return entries.map(entry => ({
+    return Array.from(merged.values()).map(entry => ({
       ...entry,
       inUse: inUseKeys.has(entry.key),
     }));

@@ -15,6 +15,15 @@ import grandMasterSkillsCs from "./skills/grand-master/cs.json";
 
 export * from "./enums";
 
+const KAI_SKILL_IDS = (kaiSkillsEn as SkillDefinition[]).map(skill => skill.id);
+const MAGNAKAI_SKILL_IDS = (magnakaiSkillsEn as SkillDefinition[]).map(skill => skill.id);
+
+export function getAutoAcquiredSkillIds(bookVol: number): string[] {
+  if (bookVol <= 5) return [];
+  if (bookVol <= 12) return KAI_SKILL_IDS;
+  return [...KAI_SKILL_IDS, ...MAGNAKAI_SKILL_IDS];
+}
+
 /**
  * Lone Wolf Game System Implementation
  */
